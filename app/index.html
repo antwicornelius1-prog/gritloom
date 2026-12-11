@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gritloom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#F7F3E6;--ink:#19362B;--muted:#EEE8D8;--card:#FFFDF7;--line:#D9D2C0;--gold:#E8B339;--soft:#5B6B62;--btn:#19362B;--btnink:#F7F3E6;--bad:#9B2C1F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif}
+main{max-width:480px;margin:0 auto;padding:20px 18px 110px}
+h1,h2,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.01em;margin:0}
+h1{font-size:28px;line-height:1.1}h2{font-size:20px;margin:28px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.dot{width:30px;height:30px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#19362B;font-family:"Archivo Black",Impact,sans-serif;font-size:15px}
+.hero{background:var(--ink);color:var(--bg);border-radius:20px;padding:22px 20px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:var(--muted);color:var(--ink)}}
+:root[data-theme="dark"] .hero{background:var(--muted);color:var(--ink)}
+.hero .big{font-size:44px;line-height:1.05;margin:4px 0 6px;color:var(--gold)}
+.hero p{margin:0;opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row+.row{margin-top:8px}
+.soft{color:var(--soft);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button.pri{background:var(--btn);color:var(--btnink);border-color:var(--btn);width:100%;margin-top:16px;padding:14px;font-size:17px}
+button.sm{padding:6px 10px;font-size:14px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+.btn{display:block;text-align:center;background:var(--gold);color:#19362B;border-radius:12px;padding:12px;font-weight:600;text-decoration:none;margin-top:12px}
+.btn.sm{display:inline-block;padding:6px 10px;font-size:14px;margin:0}
+.num{font-weight:600;white-space:nowrap}
+.msg{min-height:22px;margin:12px 0 0;font-weight:600}.msg.err{color:var(--bad)}
+.bar{height:10px;background:var(--muted);border-radius:99px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:var(--gold)}
+.pill{display:inline-block;background:var(--gold);color:#19362B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.inline{display:flex;gap:6px;align-items:center}.inline input{width:70px;padding:6px 8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav a{text-align:center;padding:10px 4px;border-radius:12px;color:var(--soft);text-decoration:none;font-weight:600;font-size:14px}
+nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+@media (prefers-reduced-motion:no-preference){.hero{animation:rise .4s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav aria-label="Main"><div id="tabs"></div></nav>
+<script>
+const KEY="gritloom:v1";
+const TL="../restock/";
+let S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const money=n=>"GHS "+(Math.round(n*100)/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const VIEWS=["today","sell","owes","stock","savings"];
+const LABEL={today:"Today",sell:"Sell",owes:"Owes me",stock:"Stock",savings:"Savings"};
+let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency"};
+const say=(m,e)=>{ui.msg=m;ui.err=!!e};
+const msgHTML=()=>`<p class="msg${ui.err?" err":""}" role="status">${esc(ui.msg)}</p>`;
+
+function vToday(){
+  const ts=S.sales.filter(s=>isToday(s.t));
+  const tot=sum(ts.map(s=>s.amount));
+  const mo=sum(ts.filter(s=>s.method==="momo").map(s=>s.amount)),cr=sum(ts.filter(s=>s.method==="credit").map(s=>s.amount)),pr=sum(ts.map(s=>s.amount-(s.cost||0)));
+  const low=S.items.filter(i=>i.qty<=3);
+  const recent=S.sales.slice(-6).reverse();
+  return `<div class="hero"><div>Today’s sales</div><div class="big">${money(tot)}</div>
+  <p>${ts.length} ${ts.length===1?"sale":"sales"}: ${money(mo)} mobile money, ${money(tot-mo-cr)} cash, ${money(cr)} on credit</p>
+  <p>Profit: ${money(pr)}${S.items.some(i=>i.cost==null)?" (add cost prices in Stock for exact profit)":""}</p></div>
+  <a class="btn" href="${waLink(summary())}" target="_blank" rel="noopener">Share today’s summary on WhatsApp</a>
+  <h2>Running low</h2>
+  ${S.items.length===0?`<div class="card soft">No stock yet. Add your first item in Stock.</div>`:
+    low.length===0?`<div class="card soft">Nothing is running low.</div>`:
+    low.map(i=>`<div class="card row"><span>${esc(i.name)}</span><span class="pill">${i.qty} left</span></div>`).join("")+`<a class="btn" href="${waLink(restockText(low))}" target="_blank" rel="noopener">Send restock list on WhatsApp</a><a class="btn" href="${TL}" target="_blank" rel="noopener">Restock from Trustline</a>`}
+  <h2>Recent sales</h2>
+  ${recent.length===0?`<div class="card soft">No sales yet. Tap Sell to record your first one.</div>`:
+    recent.map(s=>`<div class="card"><div class="row"><span>${esc(s.name)} × ${s.qty}${s.customer?" for "+esc(s.customer):""}</span><span class="num">${money(s.amount)}</span></div>
+    <div class="row soft"><span>${new Date(s.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}, ${s.method==="momo"?"mobile money":s.method==="credit"?"on credit":"cash"}</span><button class="sm" data-act="undo" data-id="${s.id}">Undo sale</button></div></div>`).join("")}
+  <h2>Your records</h2>
+  <p class="soft">Everything is saved on this phone only. Clearing your browser data removes it.</p>
+  <button data-act="clear">${ui.clear?"Tap again to delete everything":"Clear all records"}</button>`;
+}
+
+function vSell(){
+  if(!S.items.length)return `<h1>Record a sale</h1><div class="card" style="margin-top:16px"><p>Add what you sell first, so Gritloom can keep your stock right.</p><a href="#stock"><button>Go to Stock</button></a></div>`;
+  return `<h1>Record a sale</h1>
+  ${S.mode==="wholesale"?`<p class="soft">Wholesale prices apply when you sell the minimum quantity or more.</p>`:`<div class="chips">${S.items.map(i=>`<button class="sm" data-act="quick" data-id="${i.id}">${esc(i.name)}</button>`).join("")}</div>`}
+  <label for="item">What did you sell?</label>
+  <select id="item">${S.items.map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} left)</option>`).join("")}</select>
+  <label for="qty">How many?</label><input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric">
+  <label for="amt">Amount received (GHS)</label><input id="amt" type="number" min="0" step="0.01" inputmode="decimal">
+  ${S.mode==="wholesale"&&ui.method!=="credit"?`<label for="wc">Customer (optional)</label><input id="wc">`:""}
+  <label>How were you paid?</label>
+  <div class="seg"><button data-act="method" data-v="cash" class="${ui.method==="cash"?"on":""}">Cash</button><button data-act="method" data-v="momo" class="${ui.method==="momo"?"on":""}">Mobile money</button><button data-act="method" data-v="credit" class="${ui.method==="credit"?"on":""}">On credit</button></div>
+  ${ui.method==="momo"?`<p class="soft">Gritloom records the payment you report. It does not process or verify it.</p>`:""}
+  ${ui.method==="credit"?`<label for="cu">Customer name</label><input id="cu"><label for="cp">Phone (optional)</label><input id="cp" type="tel" inputmode="tel" placeholder="e.g. 0244000000">`:""}
+  <button class="pri" data-act="sell">Record sale</button>${msgHTML()}`;
+}
+
+function vStock(){
+  return `<h1>Your stock</h1><a class="btn" href="${TL}" target="_blank" rel="noopener">Restock from Trustline</a>
+  <div class="card" style="margin-top:16px"><label for="n" style="margin-top:0">Item name</label><input id="n" placeholder="e.g. Tomato tin">
+  <label for="p">Selling price each (GHS)</label><input id="p" type="number" min="0" step="0.01" inputmode="decimal">
+  <label for="c">What you paid for each (GHS)</label><input id="c" type="number" min="0" step="0.01" inputmode="decimal">
+  ${S.mode==="wholesale"?`<label for="wp">Wholesale price each (GHS)</label><input id="wp" type="number" min="0" step="0.01" inputmode="decimal"><label for="wm">Wholesale minimum quantity</label><input id="wm" type="number" min="2" step="1" inputmode="numeric">`:""}
+  <label for="q">How many do you have?</label><input id="q" type="number" min="0" step="1" inputmode="numeric">
+  <button class="pri" data-act="additem">Add item</button>${msgHTML()}</div>
+  ${S.items.map(i=>`<div class="card"><div class="row"><strong>${esc(i.name)}</strong><span class="num">${money(i.price)}</span></div>
+  <div class="row soft"><span>${i.cost==null?"Cost not set":"You paid "+money(i.cost)+", profit "+money(i.price-i.cost)+" each"}</span></div>${i.wprice>0?`<div class="row soft"><span>Wholesale ${money(i.wprice)} from ${i.wmin} units</span></div>`:""}
+  <div class="row"><span class="${i.qty<=3?"pill":"soft"}">${i.qty} in stock</span><button class="sm" data-act="rmitem" data-id="${i.id}">Remove</button></div>
+  <div class="row inline" style="justify-content:flex-start"><span class="soft">Restock</span><input id="r-${i.id}" type="number" min="1" inputmode="numeric" aria-label="Units to add for ${esc(i.name)}"><button class="sm" data-act="restock" data-id="${i.id}">Add</button></div>
+  <div class="row inline" style="justify-content:flex-start"><span class="soft">Set cost</span><input id="k-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Cost each for ${esc(i.name)}"><button class="sm" data-act="setcost" data-id="${i.id}">Save</button></div>${S.mode==="wholesale"?`<div class="row inline" style="justify-content:flex-start"><span class="soft">Wholesale</span><input id="w-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price" aria-label="Wholesale price for ${esc(i.name)}"><input id="m-${i.id}" type="number" min="2" inputmode="numeric" placeholder="Min" aria-label="Wholesale minimum for ${esc(i.name)}"><button class="sm" data-act="setws" data-id="${i.id}">Save</button></div>`:""}</div>`).join("")}`;
+}
+
+function vGroups(){
+  const g=S.groups.find(x=>x.id===ui.group);
+  let h=`<h2>Group savings</h2><p class="soft">Gritloom keeps the record. It does not hold or move group money.</p>
+  <div class="chips">${S.groups.map(x=>`<button data-act="grp" data-id="${x.id}" class="${g&&g.id===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
+  <div class="card"><label for="gn" style="margin-top:0">New group name</label><input id="gn" placeholder="e.g. Market ladies susu">
+  <button class="pri" data-act="addgrp">Create group</button></div>`;
+  if(g){
+    const by={};g.contribs.forEach(c=>by[c.member]=(by[c.member]||0)+c.amount);
+    h+=`<h2>${esc(g.name)}</h2><div class="hero"><div>Total saved</div><div class="big">${money(sum(g.contribs.map(c=>c.amount)))}</div></div>
+    <div class="card" style="margin-top:12px"><label for="m" style="margin-top:0">Member name</label><input id="m">
+    <label for="a">Amount (GHS)</label><input id="a" type="number" min="0" step="0.01" inputmode="decimal">
+    <button class="pri" data-act="contrib">Add contribution</button></div>
+    ${Object.keys(by).map(m=>`<div class="card row"><span>${esc(m)}</span><span class="num">${money(by[m])}</span></div>`).join("")}
+    ${g.contribs.length?`<p class="soft">Last entry: ${esc(g.contribs[g.contribs.length-1].member)}, ${money(g.contribs[g.contribs.length-1].amount)} <button class="sm" data-act="undocontrib">Undo</button></p>`:""}`;
+  }else if(S.groups.length)h+=`<p class="soft">Tap a group above to see its contributions.</p>`;
+  return h+msgHTML();
+}
+
+const waLink=(t,p)=>"https://wa.me/"+(p||"")+"?text="+encodeURIComponent(t);
+const waNum=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"233"+d.slice(1):d};
+const owed=d=>d.amount-d.paid;
+function summary(){
+  const ts=S.sales.filter(s=>isToday(s.t)),tot=sum(ts.map(s=>s.amount)),cr=sum(ts.filter(s=>s.method==="credit").map(s=>s.amount)),mo=sum(ts.filter(s=>s.method==="momo").map(s=>s.amount)),pr=sum(ts.map(s=>s.amount-(s.cost||0)));
+  const low=S.items.filter(i=>i.qty<=3);
+  return `Gritloom summary, ${new Date().toLocaleDateString()}\nSales: ${money(tot)} (${ts.length})\nCash: ${money(tot-mo-cr)}\nMobile money: ${money(mo)}\nOn credit: ${money(cr)}\nProfit: ${money(pr)}\nOwed to me: ${money(sum(S.debts.map(owed)))}`+(low.length?`\nRunning low: ${low.map(i=>i.name+" ("+i.qty+")").join(", ")}`:"");
+}
+const restockText=low=>"Restock request:\n"+low.map(i=>`- ${i.name} (${i.qty} left)`).join("\n")+"\nPlease confirm price and delivery. Thank you.";
+function vOwes(){
+  const ds=S.debts.filter(d=>owed(d)>0.004),tot=sum(ds.map(owed));
+  return `<h1>Who owes me</h1><div class="hero" style="margin-top:16px"><div>Total owed to you</div><div class="big">${money(tot)}</div><p>${ds.length} ${ds.length===1?"customer":"customers"}</p></div>
+  <div class="card" style="margin-top:12px"><label for="on" style="margin-top:0">Customer name</label><input id="on">
+  <label for="op">Phone (optional)</label><input id="op" type="tel" inputmode="tel" placeholder="e.g. 0244000000">
+  <label for="oa">Amount owed (GHS)</label><input id="oa" type="number" min="0.01" step="0.01" inputmode="decimal">
+  <button class="pri" data-act="adddebt">Add to the book</button>${msgHTML()}</div>`+
+  ds.map(d=>`<div class="card"><div class="row"><strong>${esc(d.customer)}</strong><span class="num">${money(owed(d))}</span></div>
+  <div class="row soft"><span>${new Date(d.t).toLocaleDateString()}${d.paid>0?", paid "+money(d.paid)+" so far":""}</span><a class="btn sm" href="${waLink("Hello "+d.customer+", a friendly reminder that you owe "+money(owed(d))+". Thank you.",waNum(d.phone))}" target="_blank" rel="noopener">Remind on WhatsApp</a></div>
+  <div class="row inline" style="justify-content:flex-start"><input id="pd-${d.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Payment received from ${esc(d.customer)}" style="width:110px"><button class="sm" data-act="paydebt" data-id="${d.id}">Record payment</button></div></div>`).join("");
+}
+const modeBar=()=>`<div class="seg" style="margin:0 0 14px" role="group" aria-label="Selling mode"><button data-act="mode" data-v="retail" class="${S.mode!=="wholesale"?"on":""}">Retail</button><button data-act="mode" data-v="wholesale" class="${S.mode==="wholesale"?"on":""}">Wholesale</button></div>`;
+const SV={emergency:"Emergency fund",invest:"Investment goal",group:"Group savings",score:"Record score"};
+function goalView(type){
+  const gs=S.goals.filter(g=>g.type===type);
+  const intro=type==="emergency"?"Set money aside for hard days. Gritloom tracks your progress. The money stays in your own wallet or bank.":"Save toward a bigger goal. When you reach it, you will see plain information about licensed options, never advice on what to buy.";
+  return `<p class="soft">${intro}</p><div class="card"><label for="gname" style="margin-top:0">Goal name</label><input id="gname" placeholder="${type==="emergency"?"e.g. Three months of rent":"e.g. Second shop"}">
+  <label for="gt">Target (GHS)</label><input id="gt" type="number" min="1" step="0.01" inputmode="decimal"><button class="pri" data-act="addgoal">Create goal</button></div>`+gs.map(g=>{
+    const sv=sum(g.saves.map(x=>x.amount)),pc=Math.min(100,Math.round(sv/g.target*100));
+    return `<div class="card"><div class="row"><strong>${esc(g.name)}</strong><span class="num">${pc}%</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pc}%"></span></div>
+    <div class="row soft"><span>${money(sv)} of ${money(g.target)}</span><button class="sm" data-act="rmgoal" data-id="${g.id}">Remove</button></div>
+    ${sv>=g.target?(type==="invest"?`<p>Goal reached. Next, ask a licensed adviser or provider about your options. Gritloom does not recommend investments.</p>`:`<p>Goal reached. Well done.</p>`):""}
+    <div class="row inline" style="justify-content:flex-start"><input id="gs-${g.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Amount saved toward ${esc(g.name)}" style="width:110px"><button class="sm" data-act="gsave" data-id="${g.id}">Add savings</button></div></div>`}).join("");
+}
+function scoreView(){
+  const rec=S.sales.filter(s=>s.t>=Date.now()-30*864e5);
+  const days=new Set(rec.map(s=>new Date(s.t).toDateString())).size;
+  const lvl=days>=20?"Strong":days>=10?"Steady":days>=3?"Getting started":"Just beginning";
+  return `<p class="soft">A summary of how steadily you record your trading. With your permission, it could one day be shared with a licensed lender. Gritloom does not lend and does not promise any loan.</p>
+  <div class="hero"><div>Last 30 days</div><div class="big">${lvl}</div><p>${days} of 30 days with sales recorded</p></div>
+  <div class="card row"><span>Sales recorded</span><span class="num">${rec.length}</span></div>
+  <div class="card row"><span>Total sales</span><span class="num">${money(sum(rec.map(s=>s.amount)))}</span></div>
+  <div class="card row"><span>Items in your stock records</span><span class="num">${S.items.length}</span></div>
+  <div class="card row"><span>Savings goals</span><span class="num">${S.goals.length}</span></div>`;
+}
+function vSavings(){
+  return `<h1>Savings</h1><div class="chips">${Object.keys(SV).map(k=>`<button data-act="sv" data-v="${k}" class="${ui.sv===k?"on":""}">${SV[k]}</button>`).join("")}</div>`+(ui.sv==="group"?vGroups():ui.sv==="score"?scoreView()+msgHTML():goalView(ui.sv)+msgHTML());
+}
+function render(){
+  let v=location.hash.slice(1);if(!VIEWS.includes(v))v="today";
+  $("tabs").innerHTML=VIEWS.map(x=>`<a href="#${x}"${x===v?' aria-current="page"':""}>${LABEL[x]}</a>`).join("");
+  const head=v==="today"?`<div class="brand"><span class="dot">G</span><strong>Gritloom</strong></div>`:"";
+  $("app").innerHTML=head+(["today","sell","stock"].includes(v)?modeBar():"")+({today:vToday,sell:vSell,owes:vOwes,stock:vStock,savings:vSavings})[v]();
+  if(v==="sell")fillAmt();
+}
+const unitPrice=(it,q)=>S.mode==="wholesale"&&it.wprice>0&&q>=(it.wmin||1)?it.wprice:it.price;
+function fillAmt(){
+  const it=S.items.find(i=>i.id===$("item")?.value);if(!it)return;
+  const q=parseInt($("qty").value)||0;$("amt").value=(unitPrice(it,q)*q).toFixed(2);
+}
+
+document.addEventListener("input",e=>{if(e.target.id==="qty")fillAmt()});
+document.addEventListener("change",e=>{if(e.target.id==="item")fillAmt()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id,v=n=>$(n).value.trim();
+  if(a!=="clear")ui.clear=false;
+  if(a==="method"){ui.method=b.dataset.v;const k=v("item"),q=v("qty"),m=v("amt");render();$("item").value=k;$("qty").value=q;$("amt").value=m;return}
+  if(a==="quick"){$("item").value=id;$("qty").value=1;fillAmt();return}
+  if(a==="mode"){S.mode=b.dataset.v;save();render();return}
+  if(a==="sell"){
+    const it=S.items.find(i=>i.id===v("item")),q=parseInt(v("qty")),amt=parseFloat(v("amt"));
+    if(!it||!(q>=1))say("Enter how many you sold.",1);
+    else if(q>it.qty)say(`Only ${it.qty} ${it.name} left in stock.`,1);
+    else if(!(amt>=0))say("Enter the amount of the sale.",1);
+    else if(ui.method==="credit"&&!v("cu"))say("Enter the customer’s name.",1);
+    else{it.qty-=q;const sid=uid();S.sales.push({id:sid,t:Date.now(),itemId:it.id,name:it.name,qty:q,amount:amt,cost:(it.cost||0)*q,method:ui.method,mode:S.mode||"retail",customer:ui.method==="credit"?v("cu"):($("wc")?v("wc"):"")});if(ui.method==="credit")S.debts.push({id:uid(),t:Date.now(),customer:v("cu"),phone:v("cp"),amount:amt,paid:0,saleId:sid});save();say("");location.hash="today";render();return}
+  }
+  if(a==="undo"){const i=S.sales.findIndex(s=>s.id===id);if(i>-1){const s=S.sales[i],it=S.items.find(x=>x.id===s.itemId);if(it)it.qty+=s.qty;S.sales.splice(i,1);S.debts=S.debts.filter(d=>d.saleId!==id)}}
+  if(a==="additem"){
+    const n=v("n"),p=parseFloat(v("p")),q=parseInt(v("q"));
+    if(!n||!(p>=0)||!(q>=0))say("Enter a name, a price and how many you have.",1);
+    else{S.items.push({id:uid(),name:n,price:p,cost:v("c")===""?null:parseFloat(v("c")),wprice:$("wp")&&v("wp")!==""?parseFloat(v("wp")):0,wmin:$("wm")&&v("wm")!==""?parseInt(v("wm")):0,qty:q});say(`${n} added.`)}
+  }
+  if(a==="restock"){const q=parseInt(v("r-"+id)),it=S.items.find(i=>i.id===id);if(it&&q>=1)it.qty+=q}
+  if(a==="setws"){const p=parseFloat(v("w-"+id)),m=parseInt(v("m-"+id)),it=S.items.find(i=>i.id===id);if(it&&p>0&&m>=2){it.wprice=p;it.wmin=m}}
+  if(a==="setcost"){const c=parseFloat(v("k-"+id)),it=S.items.find(i=>i.id===id);if(it&&c>=0)it.cost=c}
+  if(a==="rmitem")S.items=S.items.filter(i=>i.id!==id);
+  if(a==="addgrp"){const n=v("gn");if(!n)say("Enter a group name.",1);else{const g={id:uid(),name:n,contribs:[]};S.groups.push(g);ui.group=g.id;say("")}}
+  if(a==="grp"){ui.group=id;say("")}
+  if(a==="contrib"){
+    const g=S.groups.find(x=>x.id===ui.group),m=v("m"),amt=parseFloat(v("a"));
+    if(!m||!(amt>0))say("Enter the member’s name and an amount.",1);
+    else{g.contribs.push({id:uid(),t:Date.now(),member:m,amount:amt});say(`Added ${money(amt)} for ${m}.`)}
+  }
+  if(a==="undocontrib"){const g=S.groups.find(x=>x.id===ui.group);if(g)g.contribs.pop()}
+  if(a==="sv"){ui.sv=b.dataset.v;say("")}
+  if(a==="addgoal"){const n=v("gname"),t=parseFloat(v("gt"));if(!n||!(t>0))say("Enter a goal name and a target amount.",1);else{S.goals.push({id:uid(),type:ui.sv,name:n,target:t,saves:[]});say("Goal created.")}}
+  if(a==="gsave"){const g=S.goals.find(x=>x.id===id),m=parseFloat(v("gs-"+id));if(g&&m>0){g.saves.push({t:Date.now(),amount:m});say("")}}
+  if(a==="rmgoal")S.goals=S.goals.filter(x=>x.id!==id);
+  if(a==="adddebt"){const n=v("on"),amt=parseFloat(v("oa"));if(!n||!(amt>0))say("Enter the customer’s name and the amount owed.",1);else{S.debts.push({id:uid(),t:Date.now(),customer:n,phone:v("op"),amount:amt,paid:0});say(`${n} added.`)}}
+  if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));if(d&&m>0){d.paid=Math.min(d.amount,d.paid+m);say("")}}
+  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency"}}else ui.clear=true}
+  save();render();
+});
+window.addEventListener("hashchange",()=>{say("");render()});
+render();
+</script>
+</body>
+</html>

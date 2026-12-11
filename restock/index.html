@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trustline Procurement: Restock order</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#F4F2EC;--ink:#0F2A47;--card:#FFFFFF;--line:#D8D4C8;--soft:#58677A;--acc:#E8702A;--accink:#FFFFFF;--hero:#0F2A47;--heroink:#F4F2EC;--bad:#B3261E;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1A2B;--ink:#EAF0F6;--card:#13263C;--line:#25405E;--soft:#A9B8C9;--acc:#F08A4B;--accink:#0C1A2B;--hero:#13263C;--heroink:#EAF0F6;--bad:#F2A59E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C1A2B;--ink:#EAF0F6;--card:#13263C;--line:#25405E;--soft:#A9B8C9;--acc:#F08A4B;--accink:#0C1A2B;--hero:#13263C;--heroink:#EAF0F6;--bad:#F2A59E;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:18px 18px 48px}
+.mark{font:800 22px Sora,Arial,sans-serif;letter-spacing:-.02em}.mark span{color:var(--acc)}
+.hero{background:var(--hero);color:var(--heroink);border-radius:22px;padding:26px 22px;margin:16px 0}
+h1{font:800 30px/1.1 Sora,Arial,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.hero p{margin:0;opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{font:700 19px Sora,Arial,sans-serif;margin:0 0 4px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 4px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.item{display:grid;grid-template-columns:1fr 84px 40px;gap:8px;margin-top:8px}
+.item button{padding:0}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button.pri{width:100%;margin-top:18px;padding:15px;font-size:17px;background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.soft{color:var(--soft);font-size:14px}
+.err{color:var(--bad);font-weight:600;min-height:22px;margin:10px 0 0}
+ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+li{padding-left:16px;border-left:4px solid var(--acc)}li strong{display:block}
+@media (prefers-reduced-motion:no-preference){.hero{animation:rise .4s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mark">Trust<span>line</span> <small style="font:600 13px Inter,Arial,sans-serif;color:var(--soft)">Procurement</small></div>
+  <div class="hero">
+    <h1>Running low? Order your restock here.</h1>
+    <p>List what you need and send it to us. We confirm the price and delivery with you on WhatsApp.</p>
+  </div>
+  <div class="card">
+    <h2>Your restock order</h2>
+    <label for="shop">Shop name</label><input id="shop" autocomplete="organization">
+    <label for="ph">Your phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0244000000">
+    <label for="loc">Shop location</label><input id="loc" placeholder="Area, landmark">
+    <label>What do you need?</label>
+    <div id="items"></div>
+    <button id="add" style="margin-top:10px">Add another item</button>
+    <label for="note">Anything we should know? (optional)</label><textarea id="note" rows="2"></textarea>
+    <button class="pri" id="send">Send order on WhatsApp</button>
+    <p class="err" id="err" role="status"></p>
+    <p class="soft">Nothing is paid on this page. A Trustline team member will confirm your order and price before anything is delivered.</p>
+    <a id="go" target="_blank" rel="noopener" hidden></a>
+  </div>
+  <ul>
+    <li><strong>Genuine goods</strong><span class="soft">Checked before dispatch.</span></li>
+    <li><strong>Delivered to your shop</strong><span class="soft">No closing up to travel to the market.</span></li>
+    <li><strong>Small orders welcome</strong><span class="soft">Order what suits your cash flow.</span></li>
+  </ul>
+  <p class="soft" style="margin-top:26px">Prefer to chat? WhatsApp us on 050 866 4797.</p>
+</div>
+<script>
+const NUM="233508664797",KEY="trustline:shop";
+const $=id=>document.getElementById(id);
+const row=(n="",q="")=>{const d=document.createElement("div");d.className="item";
+  d.innerHTML='<input placeholder="Item, e.g. phone charger" aria-label="Item"><input type="number" min="1" inputmode="numeric" placeholder="Qty" aria-label="Quantity"><button aria-label="Remove item" type="button">×</button>';
+  d.children[0].value=n;d.children[1].value=q;
+  d.children[2].onclick=()=>{if($("items").children.length>1)d.remove()};
+  $("items").appendChild(d)};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");$("shop").value=s.shop||"";$("ph").value=s.ph||"";$("loc").value=s.loc||""}catch(e){}
+row();
+$("add").onclick=()=>row();
+$("send").onclick=()=>{
+  const shop=$("shop").value.trim(),ph=$("ph").value.trim(),loc=$("loc").value.trim();
+  const items=[...$("items").children].map(d=>[d.children[0].value.trim(),d.children[1].value.trim()]).filter(x=>x[0]);
+  if(!shop||!ph){$("err").textContent="Please enter your shop name and phone number.";return}
+  if(!items.length){$("err").textContent="Add at least one item you need.";return}
+  $("err").textContent="";
+  try{localStorage.setItem(KEY,JSON.stringify({shop,ph,loc}))}catch(e){}
+  const note=$("note").value.trim();
+  const msg="Trustline restock order\nShop: "+shop+"\nPhone: "+ph+(loc?"\nLocation: "+loc:"")+"\nItems:\n"+items.map(x=>"- "+(x[1]?x[1]+" x ":"")+x[0]).join("\n")+(note?"\nNote: "+note:"");
+  const a=$("go");a.href="https://wa.me/"+NUM+"?text="+encodeURIComponent(msg);a.click();
+  $("err").textContent="If WhatsApp did not open, tap the button again.";
+};
+</script>
+</body>
+</html>

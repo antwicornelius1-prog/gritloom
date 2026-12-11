@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gritloom: Keep your trading day in view</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--g:#19362B;--g2:#102319;--gold:#E8B339;--cream:#F7F3E6;--surf:#FFFDF7;--muted:#EEE8D8;--ink:#19362B;--soft:#5B6B62;--line:#D9D2C0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surf:#12241D;--muted:#0E1D17;--ink:#F7F3E6;--soft:#B9C4BB;--line:#2C4A3D;--g:#1D4034;color-scheme:dark}}
+:root[data-theme="dark"]{--surf:#12241D;--muted:#0E1D17;--ink:#F7F3E6;--soft:#B9C4BB;--line:#2C4A3D;--g:#1D4034;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surf);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em;line-height:1.12;margin:0}
+/* hero */
+.hero{background:radial-gradient(120% 80% at 50% 0%,#1F4538 0%,var(--g2) 70%);color:var(--cream);overflow:hidden;padding-bottom:0}
+nav{display:flex;align-items:center;gap:14px;padding:18px 0}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--g2);display:grid;place-items:center;font-weight:700;font-size:14px}
+.links{display:none;gap:26px;margin-left:34px;font-size:14px;opacity:.9}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:11px 20px;font-weight:600;font-size:15px;border:1.5px solid transparent;cursor:pointer}
+.btn.gold{background:var(--gold);color:var(--g2)}
+.btn.ghost{border-color:rgba(247,243,230,.45);color:var(--cream)}
+.btn.sm{padding:7px 15px;font-size:13px}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.badge{display:inline-flex;gap:8px;align-items:center;margin:34px auto 22px;background:rgba(247,243,230,.1);border:1px solid rgba(247,243,230,.2);border-radius:99px;padding:5px 14px 5px 5px;font-size:13px}
+.badge b{background:var(--gold);color:var(--g2);border-radius:99px;padding:2px 10px}
+.center{text-align:center}
+.hero h1{font-size:clamp(34px,7vw,60px);max-width:14em;margin:0 auto 16px}
+.sub{max-width:34em;margin:0 auto 26px;opacity:.88;font-size:15px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+/* stage mockups */
+.stage{position:relative;max-width:640px;margin:44px auto 0;container-type:inline-size;padding-bottom:16cqw}
+.laptop{width:86%;margin:0 auto;aspect-ratio:16/10.5;background:#F6F8F5;color:var(--g2);border:.7cqw solid #0A150F;border-radius:1.6cqw;padding:2cqw;font-size:1.7cqw;line-height:1.35;overflow:hidden}
+.laptop .hi{font-weight:700;font-size:2.3cqw}.laptop small{color:#5B6B62;font-size:1.5cqw}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:1.2cqw;margin:1.4cqw 0}
+.tiles i{display:block;background:var(--g);color:var(--gold);border-radius:1cqw;padding:1.3cqw 0;text-align:center;font-style:normal;font-size:1.4cqw;font-weight:600}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:1.6cqw}
+.panel{background:#fff;border:.2cqw solid #E2E7E1;border-radius:1cqw;padding:1.3cqw}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;margin-bottom:1.2cqw}
+.stats div{background:#fff;border:.2cqw solid #E2E7E1;border-radius:1cqw;padding:1cqw}
+.stats b{display:block;font-size:1.9cqw}
+.row2{display:flex;justify-content:space-between;padding:.6cqw 0;border-top:.2cqw solid #EEF1ED}
+.pill{background:var(--gold);border-radius:9cqw;padding:0 1cqw;font-size:1.3cqw;font-weight:700}
+.phone{position:absolute;right:1%;top:20%;width:30%;aspect-ratio:9/18.5;background:#fff;color:var(--g2);border:.9cqw solid #0A150F;border-radius:4cqw;padding:2.4cqw;font-size:1.7cqw;box-shadow:0 2cqw 5cqw rgba(0,0,0,.35);overflow:hidden}
+.phone .big{font-weight:700;font-size:3.6cqw;margin:.6cqw 0 1.4cqw;color:var(--g)}
+.phone .hero2{background:var(--g);color:var(--cream);border-radius:2cqw;padding:2cqw;margin-bottom:1.4cqw}
+.phone .hero2 .big{color:var(--gold);margin:.4cqw 0 0}
+.gcard{position:absolute;left:0;bottom:5cqw;width:33%;aspect-ratio:1.58;background:linear-gradient(135deg,#E8B339,#F3D17E);color:var(--g2);border-radius:2.4cqw;transform:rotate(-9deg);padding:2.2cqw;font-weight:700;font-size:2cqw;box-shadow:0 2cqw 4cqw rgba(0,0,0,.3);display:flex;flex-direction:column;justify-content:space-between}
+.gcard small{font-weight:500;font-size:1.5cqw}
+.note{font-size:12px;opacity:.6;margin:6px 0 0}
+/* white section */
+.sheet{background:var(--surf);border-radius:30px 30px 0 0;margin-top:-26px;position:relative;padding:26px 0 8px}
+.built{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;align-items:center;font-weight:600;color:var(--soft);font-size:14px;padding:6px 0 4px}
+.built span:first-child{font-weight:400}
+section{padding:54px 0}
+h2{font-size:clamp(26px,5vw,38px);text-align:center;max-width:16em;margin:0 auto 30px}
+.two{display:grid;gap:16px}
+.dcard{background:var(--g);color:var(--cream);border-radius:24px;padding:28px 24px 0;overflow:hidden;min-height:430px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.dcard h3{font-size:22px;color:var(--gold);margin-bottom:10px}
+.dcard p{font-size:14px;opacity:.88;max-width:24em;margin:0 0 18px}
+.dcard .btn{margin-bottom:22px}
+.mini{margin-top:auto;background:#fff;color:var(--g2);width:min(260px,82%);border-radius:26px 26px 0 0;padding:16px 16px 0;text-align:left;font-size:13px;border:6px solid #0A150F;border-bottom:0;min-height:210px}
+.mini .r{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #EEF1ED}
+.mini .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.mini .chips i{font-style:normal;background:var(--muted);color:var(--g2);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.float{background:#fff;color:var(--g2);border-radius:14px;padding:10px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:left;margin:0 auto 12px;width:min(260px,86%)}
+.float b{display:block;font-size:16px}
+.why{background:var(--muted)}
+.eyebrow{font-size:13px;font-weight:600;color:var(--soft);text-align:center;margin-bottom:8px}
+.why h2{text-align:center}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px;margin-top:38px}
+.feat .ic{width:46px;height:46px;border-radius:50%;background:var(--gold);color:var(--g2);display:grid;place-items:center;margin-bottom:12px}
+.feat svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat h3{font-size:15px;margin-bottom:5px}.feat p{font-size:13.5px;color:var(--soft);margin:0}
+.band{background:var(--g);color:var(--cream);border-radius:24px;padding:30px 24px;display:grid;gap:16px;align-items:center}
+.band h3{font-size:24px;color:var(--gold)}.band p{margin:6px 0 0;opacity:.88;font-size:14.5px}
+footer{background:var(--g2);color:var(--cream);padding:38px 0 30px;font-size:13.5px}
+footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
+@media (min-width:760px){.links{display:flex}.two{grid-template-columns:1fr 1fr}.feats{grid-template-columns:repeat(4,1fr)}.band{grid-template-columns:1fr auto}}
+@media (prefers-reduced-motion:no-preference){.badge,.hero h1{animation:rise .5s ease-out both}.stage{animation:rise .7s .1s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <nav>
+    <a class="logo" href="#top"><span class="dot">G</span>Gritloom</a>
+    <div class="links"><a href="#why">Features</a><a href="#modes">Retail and wholesale</a><a href="#restock">Restock</a><a href="#contact">Contact</a></div>
+    <span class="sp"></span>
+    <a class="btn ghost sm" href="app/">Open app</a>
+    <a class="btn gold sm" href="#contact">Register interest</a>
+  </nav>
+  <div class="center" id="top">
+    <div class="badge"><b>New</b> Credit book and WhatsApp summaries →</div>
+    <h1>Record keeping for traders, made easy.</h1>
+    <p class="sub">We help market traders and artisans in Ghana record sales, stock, credit and savings, in cash or mobile money, and keep their trading day in view.</p>
+    <div class="cta"><a class="btn gold" href="app/">Open the app →</a><a class="btn ghost" href="#contact">Talk to us →</a></div>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <div class="laptop">
+      <div class="hi">Hi, trader</div><small>Here is your trading day</small>
+      <div class="tiles"><i>Sell</i><i>Stock</i><i>Owes me</i><i>Savings</i><i>Summary</i></div>
+      <div class="cols">
+        <div>
+          <div class="stats"><div><small>Sales today</small><b>GHS 420</b></div><div><small>Mobile money</small><b>GHS 150</b></div><div><small>On credit</small><b>GHS 60</b></div></div>
+          <div class="panel"><b>Recent sales</b>
+            <div class="row2"><span>Tomato tin × 2</span><span>GHS 24.00</span></div>
+            <div class="row2"><span>Rice 5kg × 1</span><span>GHS 62.00</span></div>
+            <div class="row2"><span>Soap × 3</span><span>GHS 15.00</span></div></div>
+        </div>
+        <div class="panel"><b>Running low</b>
+          <div class="row2"><span>Sugar</span><span class="pill">2 left</span></div>
+          <div class="row2"><span>Milk tin</span><span class="pill">3 left</span></div>
+          <div class="row2"><span>Matches</span><span class="pill">1 left</span></div></div>
+      </div>
+    </div>
+    <div class="phone"><b>Today’s sales</b><div class="big">GHS 420.00</div>
+      <div class="hero2"><small>Profit</small><div class="big">GHS 138.00</div></div>
+      <div class="row2"><span>Cash</span><span>GHS 210</span></div><div class="row2"><span>Owed to me</span><span>GHS 240</span></div></div>
+    <div class="gcard"><span>Gritloom</span><small>Keep your trading day in view</small></div>
+  </div>
+  <p class="note center" style="padding-bottom:30px">Screens show illustrative example data.</p>
+</div></header>
+
+<div class="sheet"><div class="wrap">
+  <div class="built"><span>Built for</span><span>Market traders</span><span>Artisans</span><span>Retail shops</span><span>Wholesalers</span><span>Savings groups</span></div>
+  <section id="modes">
+    <h2>We keep your trading day in view</h2>
+    <div class="two">
+      <div class="dcard"><h3>For retail</h3><p>Tap an item, confirm the amount, done. Cash, mobile money or credit, recorded in seconds.</p>
+        <a class="btn gold sm" href="app/">Retail →</a>
+        <div class="mini"><b>Record a sale</b><div class="chips"><i>Tomato tin</i><i>Rice 5kg</i><i>Soap</i></div>
+          <div class="r"><span>Quantity</span><span>2</span></div><div class="r"><span>Amount</span><span>GHS 24.00</span></div><div class="r"><span>Paid by</span><span>Cash</span></div></div></div>
+      <div class="dcard"><h3>For wholesale</h3><p>Bulk prices that apply automatically, customer names, and a credit book with WhatsApp reminders.</p>
+        <a class="btn gold sm" href="app/">Wholesale →</a>
+        <div style="margin-top:auto;width:100%"><div class="float"><small>12 or more units</small><b>GHS 8.00 each</b></div>
+          <div class="float"><small>Owes me</small><b>GHS 240.00</b></div>
+          <div class="float" style="border-radius:14px 14px 0 0;margin-bottom:0"><small>Reminder</small><b>Sent on WhatsApp</b></div></div></div>
+    </div>
+  </section>
+</div></div>
+
+<div class="why" id="why"><div class="wrap"><section>
+  <div class="eyebrow">Why Gritloom?</div>
+  <h2>A simple record book for Ghana’s traders</h2>
+  <div class="center"><a class="btn gold" href="app/">Open the app →</a></div>
+  <div class="feats">
+    <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Fast daily records</h3><p>Record a sale in a few taps and see your profit and stock at once.</p></div>
+    <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/></svg></div><h3>Cash and mobile money</h3><p>Works for however your customers pay, including on credit.</p></div>
+    <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 8h7"/></svg></div><h3>Credit book</h3><p>Know who owes you and send a polite WhatsApp reminder.</p></div>
+    <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Yours alone</h3><p>Records stay on your phone. Gritloom never holds or moves your money.</p></div>
+  </div>
+</section></div></div>
+
+<div class="wrap" id="restock"><section>
+  <div class="band"><div><h3>Running low? Restock from Trustline.</h3><p>When stock runs low, send an order to Trustline in a minute. Price and delivery are confirmed with you on WhatsApp.</p></div>
+  <a class="btn gold" href="restock/">Order a restock →</a></div>
+</section></div>
+
+<footer id="contact"><div class="wrap">
+  <a class="logo" href="#top"><span class="dot">G</span>Gritloom</a>
+  <p>Gritloom is in development. It records the payments a seller reports and does not process or verify them. Group savings records do not hold or move funds.</p>
+  <p>Talk to us: <a href="mailto:antwicornelius1@gmail.com" style="text-decoration:underline">antwicornelius1@gmail.com</a>  ·  +233 531 352 273</p>
+</div></footer>
+</body>
+</html>
