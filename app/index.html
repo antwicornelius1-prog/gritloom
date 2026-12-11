@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gritloom</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#19362B">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap">
 <style>
 :root{--bg:#F7F3E6;--ink:#19362B;--muted:#EEE8D8;--card:#FFFDF7;--line:#D9D2C0;--gold:#E8B339;--soft:#5B6B62;--btn:#19362B;--btnink:#F7F3E6;--bad:#9B2C1F;
@@ -58,8 +62,52 @@ const KEY="gritloom:v1";
 const TL="../restock/";
 let S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let persistAsked=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!persistAsked){persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}};
 const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---- Backup and restore ---- */
+const BKEY="gritloom:lastbackup";
+const lastBackup=()=>{try{return Number(localStorage.getItem(BKEY))||0}catch(e){return 0}};
+const backupName=()=>"gritloom-backup-"+new Date().toISOString().slice(0,10)+".txt";
+const backupText=()=>JSON.stringify({app:"gritloom",version:1,exported:new Date().toISOString(),data:S});
+const backupFile=()=>new File([backupText()],backupName(),{type:"text/plain"});
+const canShareFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.txt",{type:"text/plain"})]}))}catch(e){return false}};
+const markBackup=()=>{try{localStorage.setItem(BKEY,String(Date.now()))}catch(e){}};
+// A backup file comes from outside the app, so trust nothing in it: rebuild every record field by field.
+const arr=x=>Array.isArray(x)?x.filter(o=>o&&typeof o==="object"):[];
+const str=(x,n=120)=>typeof x==="string"?x.trim().slice(0,n):"";
+const num=x=>typeof x==="number"&&isFinite(x)?x:0;
+const pos=x=>Math.max(0,num(x));
+const int=x=>Math.trunc(num(x));
+const okId=x=>typeof x==="string"&&/^[a-z0-9]{1,20}$/i.test(x)?x:"";
+const newId=x=>okId(x)||uid();
+const oneOf=(x,list)=>list.includes(x)?x:list[0];
+function cleanData(d){
+  if(!d||typeof d!=="object")throw new Error("bad");
+  return {
+    items:arr(d.items).map(i=>({id:newId(i.id),name:str(i.name)||"Item",price:pos(i.price),cost:i.cost==null?null:pos(i.cost),wprice:pos(i.wprice),wmin:Math.max(0,int(i.wmin)),qty:int(i.qty)})),
+    sales:arr(d.sales).map(s=>({id:newId(s.id),t:pos(s.t),itemId:okId(s.itemId),name:str(s.name)||"Item",qty:Math.max(0,int(s.qty)),amount:pos(s.amount),cost:pos(s.cost),method:oneOf(s.method,["cash","momo","credit"]),mode:oneOf(s.mode,["retail","wholesale"]),customer:str(s.customer)})),
+    debts:arr(d.debts).map(x=>({id:newId(x.id),t:pos(x.t),customer:str(x.customer)||"Customer",phone:str(x.phone,30),amount:pos(x.amount),paid:pos(x.paid),saleId:okId(x.saleId)||undefined})),
+    goals:arr(d.goals).map(g=>({id:newId(g.id),type:oneOf(g.type,["emergency","invest"]),name:str(g.name)||"Goal",target:pos(g.target)||1,saves:arr(g.saves).map(v=>({t:pos(v.t),amount:pos(v.amount)}))})),
+    groups:arr(d.groups).map(g=>({id:newId(g.id),name:str(g.name)||"Group",contribs:arr(g.contribs).map(c=>({id:newId(c.id),t:pos(c.t),member:str(c.member)||"Member",amount:pos(c.amount)}))})),
+    mode:oneOf(d.mode,["retail","wholesale"])
+  };
+}
+async function readBackup(file){
+  if(!file)return;
+  ui.pending=null;
+  try{
+    if(file.size>5e6)throw new Error("big");
+    const o=JSON.parse(await file.text());
+    if(!o||o.app!=="gritloom")throw new Error("not ours");
+    const when=new Date(o.exported);
+    ui.pending={exported:isNaN(when)?Date.now():when.getTime(),data:cleanData(o.data)};
+    say("");
+  }catch(e){say("That file is not a Gritloom backup, or it is damaged.",1)}
+  render();
+}
 const money=n=>"GHS "+(Math.round(n*100)/100).toFixed(2);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
@@ -67,7 +115,8 @@ const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const VIEWS=["today","sell","owes","stock","savings"];
 const LABEL={today:"Today",sell:"Sell",owes:"Owes me",stock:"Stock",savings:"Savings"};
-let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency"};
+let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:false};
+let installEvt=null;
 const say=(m,e)=>{ui.msg=m;ui.err=!!e};
 const msgHTML=()=>`<p class="msg${ui.err?" err":""}" role="status">${esc(ui.msg)}</p>`;
 
@@ -90,7 +139,14 @@ function vToday(){
     recent.map(s=>`<div class="card"><div class="row"><span>${esc(s.name)} × ${s.qty}${s.customer?" for "+esc(s.customer):""}</span><span class="num">${money(s.amount)}</span></div>
     <div class="row soft"><span>${new Date(s.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}, ${s.method==="momo"?"mobile money":s.method==="credit"?"on credit":"cash"}</span><button class="sm" data-act="undo" data-id="${s.id}">Undo sale</button></div></div>`).join("")}
   <h2>Your records</h2>
-  <p class="soft">Everything is saved on this phone only. Clearing your browser data removes it.</p>
+  <p class="soft">Everything is saved on this phone only. Clearing your browser data or losing the phone removes it, so download a backup now and then and keep it somewhere safe, such as your email or WhatsApp to yourself.</p>
+  <div class="card"><div class="row"><span>Last backup</span><span class="num">${lastBackup()?new Date(lastBackup()).toLocaleDateString():"Never"}</span></div>
+  <button class="pri" data-act="export">Download my records</button>
+  ${canShareFile()?`<button style="width:100%;margin-top:8px" data-act="share">Send backup to WhatsApp or email</button>`:""}
+  <label for="restore" style="margin-top:16px">Restore from a backup file</label><input id="restore" type="file" accept=".json,application/json">
+  ${ui.pending?`<p>Backup from ${esc(new Date(ui.pending.exported).toLocaleString())}: ${ui.pending.data.items.length} items, ${ui.pending.data.sales.length} sales, ${ui.pending.data.debts.length} credit entries.</p><p class="msg err">This replaces everything on this phone now.</p><div class="seg"><button class="on" data-act="restoreok">Replace my records</button><button data-act="restorecancel">Cancel</button></div>`:""}
+  ${msgHTML()}</div>
+  ${ui.install?`<button style="width:100%;margin-bottom:10px" data-act="install">Install Gritloom on this phone</button>`:""}
   <button data-act="clear">${ui.clear?"Tap again to delete everything":"Clear all records"}</button>`;
 }
 
@@ -205,7 +261,7 @@ function fillAmt(){
 }
 
 document.addEventListener("input",e=>{if(e.target.id==="qty")fillAmt()});
-document.addEventListener("change",e=>{if(e.target.id==="item")fillAmt()});
+document.addEventListener("change",e=>{if(e.target.id==="item")fillAmt();if(e.target.id==="restore")readBackup(e.target.files[0])});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,v=n=>$(n).value.trim();
@@ -245,10 +301,19 @@ document.addEventListener("click",e=>{
   if(a==="rmgoal")S.goals=S.goals.filter(x=>x.id!==id);
   if(a==="adddebt"){const n=v("on"),amt=parseFloat(v("oa"));if(!n||!(amt>0))say("Enter the customer’s name and the amount owed.",1);else{S.debts.push({id:uid(),t:Date.now(),customer:n,phone:v("op"),amount:amt,paid:0});say(`${n} added.`)}}
   if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));if(d&&m>0){d.paid=Math.min(d.amount,d.paid+m);say("")}}
-  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency"}}else ui.clear=true}
+  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:ui.install}}else ui.clear=true}
+  if(a==="export"){const u=URL.createObjectURL(backupFile()),l=document.createElement("a");l.href=u;l.download=backupName();document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);markBackup();say("Backup downloaded. Keep the file somewhere safe.")}
+  if(a==="share"){navigator.share({files:[backupFile()],title:"Gritloom backup"}).then(()=>{markBackup();say("Backup sent.");render()}).catch(()=>{});return}
+  if(a==="restoreok"&&ui.pending){S=ui.pending.data;ui.pending=null;ui.group=null;say("Your records were restored.")}
+  if(a==="restorecancel"){ui.pending=null;say("")}
+  if(a==="install"&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;ui.install=false;render()});return}
   save();render();
 });
-window.addEventListener("hashchange",()=>{say("");render()});
+window.addEventListener("hashchange",()=>{say("");ui.pending=null;render()});
+const onToday=()=>!VIEWS.includes(location.hash.slice(1))||location.hash==="#today";
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;ui.install=true;if(onToday())render()});
+window.addEventListener("appinstalled",()=>{installEvt=null;ui.install=false;if(onToday())render()});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
 </script>
 </body>
