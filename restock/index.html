@@ -47,6 +47,7 @@ li{padding-left:16px;border-left:4px solid var(--acc)}li strong{display:block}
     <label for="ph">Your phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0244000000">
     <label for="loc">Shop location</label><input id="loc" placeholder="Area, landmark">
     <label>What do you need?</label>
+    <p class="soft" id="pre" hidden style="margin:0"></p>
     <div id="items"></div>
     <button id="add" style="margin-top:10px">Add another item</button>
     <label for="note">Anything we should know? (optional)</label><textarea id="note" rows="2"></textarea>
@@ -71,7 +72,14 @@ const row=(n="",q="")=>{const d=document.createElement("div");d.className="item"
   d.children[2].onclick=()=>{if($("items").children.length>1)d.remove()};
   $("items").appendChild(d)};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");$("shop").value=s.shop||"";$("ph").value=s.ph||"";$("loc").value=s.loc||""}catch(e){}
-row();
+// Gritloom can send the names of items running low in the # part of the link.
+// Treat it as untrusted: only plain text names, limited in number and length, set as input values (never as HTML).
+let pre=[];
+try{const m=location.hash.match(/^#items=(.*)$/);if(m){const a=JSON.parse(decodeURIComponent(m[1]));
+  if(Array.isArray(a))pre=a.filter(x=>typeof x==="string").map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,30)}}catch(e){pre=[]}
+if(pre.length){pre.forEach(n=>row(n,""));
+  $("pre").hidden=false;$("pre").textContent=`We added ${pre.length} ${pre.length===1?"item":"items"} running low in Gritloom. Add how many you need, or remove any you do not want.`}
+else row();
 $("add").onclick=()=>row();
 $("send").onclick=()=>{
   const shop=$("shop").value.trim(),ph=$("ph").value.trim(),loc=$("loc").value.trim();
