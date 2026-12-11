@@ -142,7 +142,7 @@ function cleanData(d){
   return {
     items:arr(d.items).map(i=>({id:newId(i.id),name:str(i.name)||"Item",price:pos(i.price),cost:i.cost==null?null:pos(i.cost),wprice:pos(i.wprice),wmin:Math.max(0,int(i.wmin)),qty:int(i.qty)})),
     sales:arr(d.sales).map(s=>({id:newId(s.id),t:pos(s.t),itemId:okId(s.itemId),name:str(s.name)||"Item",qty:Math.max(0,int(s.qty)),amount:pos(s.amount),cost:pos(s.cost),method:oneOf(s.method,["cash","momo","credit"]),mode:oneOf(s.mode,["retail","wholesale"]),customer:str(s.customer)})),
-    debts:arr(d.debts).map(x=>({id:newId(x.id),t:pos(x.t),customer:str(x.customer)||"Customer",phone:str(x.phone,30),amount:pos(x.amount),paid:pos(x.paid),saleId:okId(x.saleId)||undefined})),
+    debts:arr(d.debts).map(x=>({id:newId(x.id),t:pos(x.t),customer:str(x.customer)||"Customer",phone:str(x.phone,30),amount:pos(x.amount),paid:pos(x.paid),saleId:okId(x.saleId)||undefined,payments:arr(x.payments).map(y=>({t:pos(y.t),amount:pos(y.amount),method:oneOf(y.method,["cash","momo"])}))})),
     goals:arr(d.goals).map(g=>({id:newId(g.id),type:oneOf(g.type,["emergency","invest"]),name:str(g.name)||"Goal",target:pos(g.target)||1,saves:arr(g.saves).map(v=>({t:pos(v.t),amount:pos(v.amount)}))})),
     groups:arr(d.groups).map(g=>({id:newId(g.id),name:str(g.name)||"Group",contribs:arr(g.contribs).map(c=>({id:newId(c.id),t:pos(c.t),member:str(c.member)||"Member",amount:pos(c.amount)}))})),
     mode:oneOf(d.mode,["retail","wholesale"]),
@@ -214,10 +214,16 @@ function found(q){
   return its.map(i=>`<div class="card li"><span class="dotic">${ic("stock")}</span><div class="grow"><div>${esc(i.name)}</div><div class="soft">${i.qty} left · ${money(i.price)} each</div></div><button class="sm" data-act="sellitem" data-id="${i.id}">Sell</button></div>`).join("")+
     ds.map(d=>`<a class="card li" href="#owes" style="color:inherit;text-decoration:none"><span class="dotic">${ic("owes")}</span><div class="grow"><div>${esc(d.customer)}</div><div class="soft">Owes you</div></div><span class="num">${money(owed(d))}</span></a>`).join("");
 }
-function vToday(){
-  const ts=S.sales.filter(s=>isToday(s.t));
-  const tot=sum(ts.map(s=>s.amount));
+// Today's figures. Credit paid back today counts as money received today (cash or mobile money), not as a new sale.
+function dayFigures(){
+  const ts=S.sales.filter(s=>isToday(s.t)),tot=sum(ts.map(s=>s.amount));
   const mo=sum(ts.filter(s=>s.method==="momo").map(s=>s.amount)),cr=sum(ts.filter(s=>s.method==="credit").map(s=>s.amount)),pr=sum(ts.map(s=>s.amount-(s.cost||0)));
+  const pays=S.debts.flatMap(d=>d.payments||[]).filter(x=>isToday(x.t));
+  const repC=sum(pays.filter(x=>x.method!=="momo").map(x=>x.amount)),repM=sum(pays.filter(x=>x.method==="momo").map(x=>x.amount));
+  return {ts,tot,mo,cr,pr,repC,repM,cashIn:tot-mo-cr+repC,momoIn:mo+repM};
+}
+function vToday(){
+  const {ts,tot,mo,cr,pr,repC,repM,cashIn,momoIn}=dayFigures();
   const low=S.items.filter(i=>i.qty<=3);
   const recent=S.sales.slice(-6).reverse();
   const pct=S.target>0?tot/S.target*100:null;
@@ -228,7 +234,8 @@ function vToday(){
   <div id="found">${found(ui.find||"")}</div>
   <div class="hero"><div class="ttl"><span>Today’s sales</span><button data-act="edittarget" aria-label="Set daily sales target">${ic("dots")}</button></div>
   <div class="big">${money(tot)}</div>
-  <div class="stats">${[["receipt","Sales",ts.length],["coins","Profit",money(pr)],["cash","Cash",money(tot-mo-cr)],["momo","Mobile money",money(mo)],["credit","On credit today",money(cr)],["owes","Owed to you",money(sum(S.debts.map(owed)))]].map(x=>`<div>${ic(x[0])}<span><small>${x[1]}</small><b>${x[2]}</b></span></div>`).join("")}</div>
+  <div class="stats">${[["receipt","Sales",ts.length],["coins","Profit",money(pr)],["cash","Cash received",money(cashIn)],["momo","Mobile money received",money(momoIn)],["credit","On credit today",money(cr)],["owes","Owed to you",money(sum(S.debts.map(owed)))]].map(x=>`<div>${ic(x[0])}<span><small>${x[1]}</small><b>${x[2]}</b></span></div>`).join("")}</div>
+  ${repC+repM>0?`<p class="note">Received includes ${money(repC+repM)} of credit paid back today.</p>`:""}
   ${ui.editTarget?`<label for="tg" style="color:inherit">Daily sales target (GHS)</label><div class="inline"><input id="tg" type="number" min="0" step="1" inputmode="decimal" value="${S.target||""}" style="width:100%"><button class="sm" data-act="savetarget">Save</button></div>`:""}
   <div class="gaugerow">${gauge(pct,pct==null?"No daily target set":Math.round(pct)+"% of daily target")}
   <div style="text-align:right">${S.target>0?`<p class="soft" style="margin-bottom:10px">of ${money(S.target)}<br>daily target</p>`:`<p class="soft" style="margin-bottom:10px"><button class="sm" data-act="edittarget" style="background:transparent;color:inherit;border-color:rgba(247,243,230,.4)">Set a target</button></p>`}
@@ -286,7 +293,13 @@ function vStock(){
   <button class="pri" data-act="additem">Add item</button>${msgHTML()}</div>
   ${S.items.map(i=>`<div class="card"><div class="row"><strong>${esc(i.name)}</strong><span class="num">${money(i.price)}</span></div>
   <div class="row soft"><span>${i.cost==null?"Cost not set":"You paid "+money(i.cost)+", profit "+money(i.price-i.cost)+" each"}</span></div>${i.wprice>0?`<div class="row soft"><span>Wholesale ${money(i.wprice)} from ${i.wmin} units</span></div>`:""}
-  <div class="row"><span class="${i.qty<=3?"pill":"soft"}">${i.qty} in stock</span><button class="sm" data-act="rmitem" data-id="${i.id}">Remove</button></div>
+  <div class="row"><span class="${i.qty<=3?"pill":"soft"}">${i.qty} in stock</span><button class="sm" data-act="edititem" data-id="${i.id}">${ui.editItem===i.id?"Close":"Edit"}</button></div>
+  ${ui.editItem===i.id?`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px"><label for="en-${i.id}">Item name</label><input id="en-${i.id}" value="${esc(i.name)}">
+  <label for="ep-${i.id}">Selling price each (GHS)</label><input id="ep-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" value="${i.price}">
+  <label for="eq-${i.id}">How many you have now (after counting)</label><input id="eq-${i.id}" type="number" min="0" step="1" inputmode="numeric" value="${i.qty}">
+  <button class="pri" data-act="saveitem" data-id="${i.id}">Save changes</button>
+  <button style="width:100%;margin-top:8px" data-act="rmitem" data-id="${i.id}">${ui.rmItem===i.id?"Tap again to remove "+esc(i.name):"Remove this item"}</button>
+  <p class="soft">Past sales keep the name and price they had at the time.</p></div>`:""}
   <div class="row inline" style="justify-content:flex-start"><span class="soft">Restock</span><input id="r-${i.id}" type="number" min="1" inputmode="numeric" aria-label="Units to add for ${esc(i.name)}"><button class="sm" data-act="restock" data-id="${i.id}">Add</button></div>
   <div class="row inline" style="justify-content:flex-start"><span class="soft">Set cost</span><input id="k-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Cost each for ${esc(i.name)}"><button class="sm" data-act="setcost" data-id="${i.id}">Save</button></div>${S.mode==="wholesale"?`<div class="row inline" style="justify-content:flex-start"><span class="soft">Wholesale</span><input id="w-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price" aria-label="Wholesale price for ${esc(i.name)}"><input id="m-${i.id}" type="number" min="2" inputmode="numeric" placeholder="Min" aria-label="Wholesale minimum for ${esc(i.name)}"><button class="sm" data-act="setws" data-id="${i.id}">Save</button></div>`:""}</div>`).join("")}`;
 }
@@ -313,9 +326,9 @@ const waLink=(t,p)=>"https://wa.me/"+(p||"")+"?text="+encodeURIComponent(t);
 const waNum=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"233"+d.slice(1):d};
 const owed=d=>d.amount-d.paid;
 function summary(){
-  const ts=S.sales.filter(s=>isToday(s.t)),tot=sum(ts.map(s=>s.amount)),cr=sum(ts.filter(s=>s.method==="credit").map(s=>s.amount)),mo=sum(ts.filter(s=>s.method==="momo").map(s=>s.amount)),pr=sum(ts.map(s=>s.amount-(s.cost||0)));
+  const {ts,tot,cr,pr,repC,repM,cashIn,momoIn}=dayFigures();
   const low=S.items.filter(i=>i.qty<=3);
-  return `Gritloom summary, ${new Date().toLocaleDateString()}\nSales: ${money(tot)} (${ts.length})\nCash: ${money(tot-mo-cr)}\nMobile money: ${money(mo)}\nOn credit: ${money(cr)}\nProfit: ${money(pr)}\nOwed to me: ${money(sum(S.debts.map(owed)))}`+(low.length?`\nRunning low: ${low.map(i=>i.name+" ("+i.qty+")").join(", ")}`:"");
+  return `Gritloom summary, ${new Date().toLocaleDateString()}\nSales: ${money(tot)} (${ts.length})\nCash received: ${money(cashIn)}\nMobile money received: ${money(momoIn)}`+(repC+repM>0?`\n(includes credit paid back: ${money(repC+repM)})`:"")+`\nSold on credit: ${money(cr)}\nProfit: ${money(pr)}\nOwed to me: ${money(sum(S.debts.map(owed)))}`+(low.length?`\nRunning low: ${low.map(i=>i.name+" ("+i.qty+")").join(", ")}`:"");
 }
 const restockText=low=>"Restock request:\n"+low.map(i=>`- ${i.name} (${i.qty} left)`).join("\n")+"\nPlease confirm price and delivery. Thank you.";
 function vOwes(){
@@ -327,7 +340,7 @@ function vOwes(){
   <button class="pri" data-act="adddebt">Add to the book</button>${msgHTML()}</div>`+
   ds.map(d=>`<div class="card"><div class="row"><strong>${esc(d.customer)}</strong><span class="num">${money(owed(d))}</span></div>
   <div class="row soft"><span>${new Date(d.t).toLocaleDateString()}${d.paid>0?", paid "+money(d.paid)+" so far":""}</span><a class="btn sm" href="${waLink("Hello "+d.customer+", a friendly reminder that you owe "+money(owed(d))+". Thank you.",waNum(d.phone))}" target="_blank" rel="noopener">Remind on WhatsApp</a></div>
-  <div class="row inline" style="justify-content:flex-start"><input id="pd-${d.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Payment received from ${esc(d.customer)}" style="width:110px"><button class="sm" data-act="paydebt" data-id="${d.id}">Record payment</button></div></div>`).join("");
+  <div class="row inline" style="justify-content:flex-start"><input id="pd-${d.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Payment received from ${esc(d.customer)}" style="width:110px"><button class="sm" data-act="paydebt" data-v="cash" data-id="${d.id}">Paid cash</button><button class="sm" data-act="paydebt" data-v="momo" data-id="${d.id}">Paid MoMo</button></div></div>`).join("");
 }
 const modeBar=()=>`<div class="seg" style="margin:0 0 14px" role="group" aria-label="Selling mode"><button data-act="mode" data-v="retail" class="${S.mode!=="wholesale"?"on":""}">Retail</button><button data-act="mode" data-v="wholesale" class="${S.mode==="wholesale"?"on":""}">Wholesale</button></div>`;
 const SV={emergency:"Emergency fund",invest:"Investment goal",group:"Group savings",score:"Record score"};
@@ -488,6 +501,7 @@ document.addEventListener("click",e=>{
   if(locked){lockAction(a,b,v);return}
   if(["pinform","pincancel","recdone","locknow","pinset","pinchange","pinoff"].includes(a)){pinCardAction(a,b.dataset.v);return}
   if(a!=="clear")ui.clear=false;
+  if(a!=="rmitem")ui.rmItem=null;
   if(a==="method"){ui.method=b.dataset.v;const k=v("item"),q=v("qty"),m=v("amt");render();$("item").value=k;$("qty").value=q;$("amt").value=m;return}
   if(a==="quick"){$("item").value=id;$("qty").value=1;fillAmt();return}
   if(a==="mode"){S.mode=b.dataset.v;save();render();return}
@@ -508,7 +522,10 @@ document.addEventListener("click",e=>{
   if(a==="restock"){const q=parseInt(v("r-"+id)),it=S.items.find(i=>i.id===id);if(it&&q>=1)it.qty+=q}
   if(a==="setws"){const p=parseFloat(v("w-"+id)),m=parseInt(v("m-"+id)),it=S.items.find(i=>i.id===id);if(it&&p>0&&m>=2){it.wprice=p;it.wmin=m}}
   if(a==="setcost"){const c=parseFloat(v("k-"+id)),it=S.items.find(i=>i.id===id);if(it&&c>=0)it.cost=c}
-  if(a==="rmitem")S.items=S.items.filter(i=>i.id!==id);
+  if(a==="edititem"){ui.editItem=ui.editItem===id?null:id;say("")}
+  if(a==="saveitem"){const it=S.items.find(i=>i.id===id),n=v("en-"+id).slice(0,120),p=parseFloat(v("ep-"+id)),q=parseInt(v("eq-"+id));
+    if(!it)return;if(!n||!(p>=0)||!(q>=0))say("Enter a name, a price and how many you have.",1);else{it.name=n;it.price=p;it.qty=q;ui.editItem=null;say(`${n} saved.`)}}
+  if(a==="rmitem"){if(ui.rmItem===id){const it=S.items.find(i=>i.id===id);S.items=S.items.filter(i=>i.id!==id);ui.editItem=null;ui.rmItem=null;if(it)say(`${it.name} removed.`)}else ui.rmItem=id}
   if(a==="addgrp"){const n=v("gn");if(!n)say("Enter a group name.",1);else{const g={id:uid(),name:n,contribs:[]};S.groups.push(g);ui.group=g.id;say("")}}
   if(a==="grp"){ui.group=id;say("")}
   if(a==="contrib"){
@@ -522,7 +539,10 @@ document.addEventListener("click",e=>{
   if(a==="gsave"){const g=S.goals.find(x=>x.id===id),m=parseFloat(v("gs-"+id));if(g&&m>0){g.saves.push({t:Date.now(),amount:m});say("")}}
   if(a==="rmgoal")S.goals=S.goals.filter(x=>x.id!==id);
   if(a==="adddebt"){const n=v("on"),amt=parseFloat(v("oa"));if(!n||!(amt>0))say("Enter the customer’s name and the amount owed.",1);else{S.debts.push({id:uid(),t:Date.now(),customer:n,phone:v("op"),amount:amt,paid:0});say(`${n} added.`)}}
-  if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));if(d&&m>0){d.paid=Math.min(d.amount,d.paid+m);say("")}}
+  if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));
+    if(!d||!(m>0))say("Enter the amount the customer paid.",1);
+    else{const amt=Math.min(owed(d),m);d.payments=d.payments||[];d.payments.push({t:Date.now(),amount:amt,method:b.dataset.v==="momo"?"momo":"cash"});d.paid+=amt;
+      say(`Recorded ${money(amt)} from ${d.customer}`+(m>amt?` (they only owed ${money(amt)})`:"")+(owed(d)<=0.004?". Paid in full.":"."))}}
   if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:ui.install,find:"",editName:false,editTarget:false,sellItem:null}}else ui.clear=true}
   if(a==="editname"){ui.editName=true;render();$("nm").focus();return}
   if(a==="savename"){S.name=v("nm").slice(0,40);ui.editName=false}

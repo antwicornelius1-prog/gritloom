@@ -1,7 +1,7 @@
 // Gritloom offline support. Serves saved copies first so the app opens fast
 // on slow networks and with no network, then refreshes them in the background.
 // Bump VERSION when the list of files changes.
-const VERSION = "gritloom-v3";
+const VERSION = "gritloom-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
