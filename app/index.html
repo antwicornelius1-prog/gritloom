@@ -10,47 +10,89 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap">
 <style>
-:root{--bg:#F7F3E6;--ink:#19362B;--muted:#EEE8D8;--card:#FFFDF7;--line:#D9D2C0;--gold:#E8B339;--soft:#5B6B62;--btn:#19362B;--btnink:#F7F3E6;--bad:#9B2C1F;
+/* Gritloom brand colours. --deep is the dark green of the big cards, --tint a soft gold for highlight cards. */
+:root{--bg:#F7F3E6;--ink:#19362B;--muted:#EEE8D8;--card:#FFFDF7;--line:#D9D2C0;--gold:#E8B339;--soft:#5B6B62;--btn:#19362B;--btnink:#F7F3E6;--bad:#9B2C1F;--deep:#19362B;--deepink:#F7F3E6;--tint:#F6E9C2;--r:22px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;--deep:#1F4537;--deepink:#F7F3E6;--tint:#2E3B25;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12241D;--ink:#F7F3E6;--muted:#1B3328;--card:#183027;--line:#2C4A3D;--soft:#B9C4BB;--btn:#E8B339;--btnink:#19362B;--bad:#F0A396;--deep:#1F4537;--deepink:#F7F3E6;--tint:#2E3B25;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif}
-main{max-width:480px;margin:0 auto;padding:20px 18px 110px}
+main{max-width:480px;margin:0 auto;padding:18px 18px 120px;overflow-x:hidden}
 h1,h2,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.01em;margin:0}
-h1{font-size:28px;line-height:1.1}h2{font-size:20px;margin:28px 0 10px}
-.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.dot{width:30px;height:30px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#19362B;font-family:"Archivo Black",Impact,sans-serif;font-size:15px}
-.hero{background:var(--ink);color:var(--bg);border-radius:20px;padding:22px 20px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:var(--muted);color:var(--ink)}}
-:root[data-theme="dark"] .hero{background:var(--muted);color:var(--ink)}
-.hero .big{font-size:44px;line-height:1.05;margin:4px 0 6px;color:var(--gold)}
+h1{font-size:26px;line-height:1.1;margin-bottom:14px}h2{font-size:19px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* header */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--gold);color:#19362B;display:grid;place-items:center;font-family:"Archivo Black",Impact,sans-serif;font-size:19px;flex:none}
+.hello{flex:1;min-width:0}.hello small{display:block;color:var(--soft);font-size:14px}
+.hello button{all:unset;cursor:pointer;font-family:"Archivo Black",Impact,sans-serif;font-size:22px;line-height:1.15;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hello button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.round{width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--tint);border:0;position:relative;flex:none}
+.round .ic{width:22px;height:22px}
+.badge{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.search{position:relative;margin-bottom:16px}.search .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--soft)}
+.search input{padding-left:46px;background:var(--tint);border-color:transparent}
+/* progress card */
+.hero{background:var(--deep);color:var(--deepink);border-radius:26px;padding:20px 20px 18px}
+.hero .big{font-size:clamp(28px,10vw,40px);line-height:1.05;margin:4px 0 10px;color:var(--gold);overflow-wrap:anywhere}
 .hero p{margin:0;opacity:.9}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.hero .ttl{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:17px}
+.hero .ttl button{background:transparent;border:0;color:inherit;padding:6px;border-radius:99px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.stats div{display:flex;gap:8px;align-items:flex-start;min-width:0}.stats .ic{width:18px;height:18px;margin-top:2px;color:var(--gold)}.stats small{display:block;font-size:12px;opacity:.75}.stats b{display:block;font-size:15px;white-space:nowrap}
+.gaugerow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px}
+.gauge{width:170px;max-width:55%;display:block}
+.gauge text{font-family:"Archivo Black",Impact,sans-serif;fill:currentColor}
+.hero .go{background:var(--gold);color:#19362B;border:0;border-radius:99px;padding:12px 18px;font-weight:600;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.hero input{background:rgba(247,243,230,.12);color:var(--deepink);border-color:rgba(247,243,230,.3)}
+.note{font-size:13px;opacity:.8;margin-top:8px!important}
+/* sections */
+.sec{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px}
+.sec a{color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:2px}.sec a .ic{width:16px;height:16px}
+.hs{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:18px}.hs::-webkit-scrollbar{display:none}
+.qa{display:flex;align-items:center;gap:8px;background:var(--muted);color:var(--ink);border-radius:99px;padding:6px 16px 6px 6px;white-space:nowrap;font-weight:600;font-size:14px;text-decoration:none;border:0;flex:none;scroll-snap-align:start}
+.qa i{width:38px;height:38px;border-radius:50%;background:var(--deep);color:var(--gold);display:grid;place-items:center}.qa i .ic{width:18px;height:18px}
+.lc{flex:none;width:170px;background:var(--tint);border-radius:var(--r);padding:16px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}
+.lc strong{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lc .soft{display:flex;align-items:center;gap:6px}.lc .ic{width:15px;height:15px}
+.lc.more{background:var(--deep);color:var(--deepink);text-decoration:none;justify-content:space-between}.lc.more .ic{width:22px;height:22px;color:var(--gold)}
+.li{display:flex;align-items:center;gap:12px}
+.li .dotic{width:42px;height:42px;border-radius:50%;background:var(--muted);display:grid;place-items:center;flex:none}
+.li .grow{flex:1;min-width:0}.li .grow>div:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* building blocks */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:10px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .row+.row{margin-top:8px}
 .soft{color:var(--soft);font-size:14px}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.hero .soft{color:inherit;opacity:.8}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:13px 18px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 22px) 55%,calc(100% - 16px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+input[type=file]{border-radius:var(--r);padding:12px}
 input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-button{font:inherit;font-weight:600;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
-button.pri{background:var(--btn);color:var(--btnink);border-color:var(--btn);width:100%;margin-top:16px;padding:14px;font-size:17px}
-button.sm{padding:6px 10px;font-size:14px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button.pri{background:var(--btn);color:var(--btnink);border-color:var(--btn);width:100%;margin-top:16px;padding:15px;font-size:17px}
+button.sm{padding:6px 12px;font-size:14px}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg{display:flex;gap:8px}.seg button{flex:1}
-.btn{display:block;text-align:center;background:var(--gold);color:#19362B;border-radius:12px;padding:12px;font-weight:600;text-decoration:none;margin-top:12px}
-.btn.sm{display:inline-block;padding:6px 10px;font-size:14px;margin:0}
+.seg{display:flex;gap:4px;background:var(--muted);border-radius:99px;padding:4px}.seg button{flex:1;border:0;background:transparent;white-space:nowrap;padding:10px 6px;font-size:15px}.seg button.on{background:var(--ink);color:var(--bg)}
+.btn{display:block;text-align:center;background:var(--gold);color:#19362B;border-radius:99px;padding:13px;font-weight:600;text-decoration:none;margin-top:12px}
+.btn.line{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{display:inline-block;padding:6px 12px;font-size:14px;margin:0}
 .num{font-weight:600;white-space:nowrap}
 .msg{min-height:22px;margin:12px 0 0;font-weight:600}.msg.err{color:var(--bad)}
 .bar{height:10px;background:var(--muted);border-radius:99px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:var(--gold)}
-.pill{display:inline-block;background:var(--gold);color:#19362B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
-.inline{display:flex;gap:6px;align-items:center}.inline input{width:70px;padding:6px 8px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-nav a{text-align:center;padding:10px 4px;border-radius:12px;color:var(--soft);text-decoration:none;font-weight:600;font-size:14px}
-nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.pill{display:inline-block;background:var(--gold);color:#19362B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chips button{background:var(--muted);border-color:transparent}.chips button.on{background:var(--ink);color:var(--bg)}
+.inline{display:flex;gap:6px;align-items:center}.inline input{width:80px;padding:7px 12px}
+/* bottom tabs */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:4px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(25,54,43,.08)}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+nav a{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 6px;color:var(--soft);text-decoration:none;font-weight:600;font-size:12px}
+nav a .ic{width:24px;height:24px}
+nav a[aria-current="page"]{color:var(--ink)}
+nav a[aria-current="page"]::before{content:"";position:absolute;top:0;width:28px;height:4px;border-radius:0 0 4px 4px;background:var(--gold)}
+nav a[aria-current="page"] .ic{fill:var(--tint)}
 @media (prefers-reduced-motion:no-preference){.hero{animation:rise .4s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 </head>
@@ -94,7 +136,9 @@ function cleanData(d){
     debts:arr(d.debts).map(x=>({id:newId(x.id),t:pos(x.t),customer:str(x.customer)||"Customer",phone:str(x.phone,30),amount:pos(x.amount),paid:pos(x.paid),saleId:okId(x.saleId)||undefined})),
     goals:arr(d.goals).map(g=>({id:newId(g.id),type:oneOf(g.type,["emergency","invest"]),name:str(g.name)||"Goal",target:pos(g.target)||1,saves:arr(g.saves).map(v=>({t:pos(v.t),amount:pos(v.amount)}))})),
     groups:arr(d.groups).map(g=>({id:newId(g.id),name:str(g.name)||"Group",contribs:arr(g.contribs).map(c=>({id:newId(c.id),t:pos(c.t),member:str(c.member)||"Member",amount:pos(c.amount)}))})),
-    mode:oneOf(d.mode,["retail","wholesale"])
+    mode:oneOf(d.mode,["retail","wholesale"]),
+    name:str(d.name,40),
+    target:pos(d.target)
   };
 }
 async function readBackup(file){
@@ -117,35 +161,89 @@ const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const VIEWS=["today","sell","owes","stock","savings"];
 const LABEL={today:"Today",sell:"Sell",owes:"Owes me",stock:"Stock",savings:"Savings"};
-let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:false};
+let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:false,find:"",editName:false,editTarget:false,sellItem:null};
 let installEvt=null;
 const say=(m,e)=>{ui.msg=m;ui.err=!!e};
 const msgHTML=()=>`<p class="msg${ui.err?" err":""}" role="status">${esc(ui.msg)}</p>`;
 
+/* ---- Icons (simple line drawings) ---- */
+const I={
+today:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+sell:'<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
+owes:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',
+stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+savings:'<path d="M5 10a7 6 0 0 1 14 0v4a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path d="M9 5V3h6v2M12 10v5M10 12.5h4"/>',
+bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+coins:'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+momo:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+credit:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6"/>',
+chat:'<path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/>',
+truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+dots:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+arrow:'<path d="m9 6 6 6-6 6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>'
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+/* Segmented half-circle gauge: share of today's sales against the trader's own daily target. */
+function gauge(pct,label){
+  const n=22,on=Math.round(Math.min(100,pct)/100*n);let t="";
+  for(let k=0;k<n;k++){const a=Math.PI*(1.1-1.2*k/(n-1)),c=Math.cos(a),s=Math.sin(a);
+    t+=`<line x1="${(80+52*c).toFixed(1)}" y1="${(86-52*s).toFixed(1)}" x2="${(80+74*c).toFixed(1)}" y2="${(86-74*s).toFixed(1)}" stroke="${k<on?"#E8B339":"rgba(247,243,230,.85)"}" stroke-width="8" stroke-linecap="round"/>`}
+  return `<svg class="gauge" viewBox="0 0 160 112" role="img" aria-label="${esc(label)}">${t}<text x="80" y="98" text-anchor="middle" font-size="30">${esc(pct==null?"–":Math.round(pct)+"%")}</text></svg>`;
+}
+const greeting=()=>{const h=new Date().getHours();return h<12?"Good morning,":h<17?"Good afternoon,":"Good evening,"};
+const initials=n=>(n||"").split(/\s+/).map(w=>(w.match(/[\p{L}\p{N}]/u)||[""])[0]).filter(Boolean).slice(0,2).join("").toUpperCase()||"G";
+const methodName=m=>m==="momo"?"Mobile money":m==="credit"?"On credit":"Cash";
+function found(q){
+  q=q.trim().toLowerCase();if(!q)return "";
+  const its=S.items.filter(i=>i.name.toLowerCase().includes(q)).slice(0,8);
+  const ds=S.debts.filter(d=>owed(d)>0.004&&d.customer.toLowerCase().includes(q)).slice(0,8);
+  if(!its.length&&!ds.length)return `<div class="card soft">Nothing found for “${esc(q)}”.</div>`;
+  return its.map(i=>`<div class="card li"><span class="dotic">${ic("stock")}</span><div class="grow"><div>${esc(i.name)}</div><div class="soft">${i.qty} left · ${money(i.price)} each</div></div><button class="sm" data-act="sellitem" data-id="${i.id}">Sell</button></div>`).join("")+
+    ds.map(d=>`<a class="card li" href="#owes" style="color:inherit;text-decoration:none"><span class="dotic">${ic("owes")}</span><div class="grow"><div>${esc(d.customer)}</div><div class="soft">Owes you</div></div><span class="num">${money(owed(d))}</span></a>`).join("");
+}
 function vToday(){
   const ts=S.sales.filter(s=>isToday(s.t));
   const tot=sum(ts.map(s=>s.amount));
   const mo=sum(ts.filter(s=>s.method==="momo").map(s=>s.amount)),cr=sum(ts.filter(s=>s.method==="credit").map(s=>s.amount)),pr=sum(ts.map(s=>s.amount-(s.cost||0)));
   const low=S.items.filter(i=>i.qty<=3);
   const recent=S.sales.slice(-6).reverse();
-  return `<div class="hero"><div>Today’s sales</div><div class="big">${money(tot)}</div>
-  <p>${ts.length} ${ts.length===1?"sale":"sales"}: ${money(mo)} mobile money, ${money(tot-mo-cr)} cash, ${money(cr)} on credit</p>
-  <p>Profit: ${money(pr)}${S.items.some(i=>i.cost==null)?" (add cost prices in Stock for exact profit)":""}</p></div>
-  <a class="btn" href="${waLink(summary())}" target="_blank" rel="noopener">Share today’s summary on WhatsApp</a>
-  <h2>Running low</h2>
+  const pct=S.target>0?tot/S.target*100:null;
+  return `<div class="top"><span class="avatar" aria-hidden="true">${esc(initials(S.name))}</span>
+  <div class="hello"><small>${greeting()}</small>${ui.editName?`<div class="inline"><input id="nm" value="${esc(S.name||"")}" placeholder="Your name or shop" aria-label="Your name or shop name" style="width:100%"><button class="sm" data-act="savename">Save</button></div>`:`<button data-act="editname" aria-label="Change your name">${esc(S.name||"Trader")}!</button>`}</div>
+  <button class="round" data-act="bell" aria-label="${low.length} items running low">${ic("bell")}${low.length?`<span class="badge">${low.length}</span>`:""}</button></div>
+  <div class="search">${ic("search")}<input id="find" type="search" placeholder="Search items or customers" aria-label="Search items or customers" value="${esc(ui.find||"")}" autocomplete="off"></div>
+  <div id="found">${found(ui.find||"")}</div>
+  <div class="hero"><div class="ttl"><span>Today’s sales</span><button data-act="edittarget" aria-label="Set daily sales target">${ic("dots")}</button></div>
+  <div class="big">${money(tot)}</div>
+  <div class="stats">${[["receipt","Sales",ts.length],["coins","Profit",money(pr)],["cash","Cash",money(tot-mo-cr)],["momo","Mobile money",money(mo)],["credit","On credit today",money(cr)],["owes","Owed to you",money(sum(S.debts.map(owed)))]].map(x=>`<div>${ic(x[0])}<span><small>${x[1]}</small><b>${x[2]}</b></span></div>`).join("")}</div>
+  ${ui.editTarget?`<label for="tg" style="color:inherit">Daily sales target (GHS)</label><div class="inline"><input id="tg" type="number" min="0" step="1" inputmode="decimal" value="${S.target||""}" style="width:100%"><button class="sm" data-act="savetarget">Save</button></div>`:""}
+  <div class="gaugerow">${gauge(pct,pct==null?"No daily target set":Math.round(pct)+"% of daily target")}
+  <div style="text-align:right">${S.target>0?`<p class="soft" style="margin-bottom:10px">of ${money(S.target)}<br>daily target</p>`:`<p class="soft" style="margin-bottom:10px"><button class="sm" data-act="edittarget" style="background:transparent;color:inherit;border-color:rgba(247,243,230,.4)">Set a target</button></p>`}
+  <a class="go" href="#sell">Record sale ${ic("arrow")}</a></div></div>
+  ${S.items.some(i=>i.cost==null)?`<p class="note">Profit counts the full price for items without a cost price. Add costs in Stock.</p>`:""}</div>
+  <div class="sec"><h2>Quick actions</h2></div>
+  <div class="hs"><a class="qa" href="#sell"><i>${ic("sell")}</i>Sell</a><a class="qa" href="#owes"><i>${ic("owes")}</i>Owes me</a><a class="qa" href="#stock"><i>${ic("stock")}</i>Stock</a><a class="qa" href="${waLink(summary())}" target="_blank" rel="noopener"><i>${ic("chat")}</i>Share summary</a><a class="qa" href="#savings"><i>${ic("savings")}</i>Savings</a></div>
+  <div class="sec" id="low"><h2>Running low</h2><a href="#stock">See stock ${ic("arrow")}</a></div>
   ${S.items.length===0?`<div class="card soft">No stock yet. Add your first item in Stock.</div>`:
     low.length===0?`<div class="card soft">Nothing is running low.</div>`:
-    low.map(i=>`<div class="card row"><span>${esc(i.name)}</span><span class="pill">${i.qty} left</span></div>`).join("")+`<a class="btn" href="${waLink(restockText(low))}" target="_blank" rel="noopener">Send restock list on WhatsApp</a><a class="btn" href="${esc(tlLink())}" target="_blank" rel="noopener">Restock from Trustline</a>`}
-  <h2>Recent sales</h2>
+    `<div class="hs">${low.map(i=>`<div class="lc"><strong>${esc(i.name)}</strong><span><span class="pill">${i.qty} left</span></span><span class="soft">${money(i.price)} each</span></div>`).join("")}
+    <a class="lc more" href="${esc(tlLink())}" target="_blank" rel="noopener"><strong>Restock from Trustline</strong>${ic("truck")}</a></div>
+    <a class="btn line" href="${waLink(restockText(low))}" target="_blank" rel="noopener">Send restock list on WhatsApp</a>`}
+  <div class="sec"><h2>Recent sales</h2></div>
   ${recent.length===0?`<div class="card soft">No sales yet. Tap Sell to record your first one.</div>`:
-    recent.map(s=>`<div class="card"><div class="row"><span>${esc(s.name)} × ${s.qty}${s.customer?" for "+esc(s.customer):""}</span><span class="num">${money(s.amount)}</span></div>
-    <div class="row soft"><span>${new Date(s.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}, ${s.method==="momo"?"mobile money":s.method==="credit"?"on credit":"cash"}</span><button class="sm" data-act="undo" data-id="${s.id}">Undo sale</button></div></div>`).join("")}
-  <h2>Your records</h2>
+    recent.map(s=>`<div class="card li"><span class="dotic">${ic(s.method==="momo"?"momo":s.method==="credit"?"credit":"cash")}</span><div class="grow"><div>${esc(s.name)} × ${s.qty}${s.customer?" for "+esc(s.customer):""}</div>
+    <div class="soft">${new Date(s.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${methodName(s.method)}</div></div>
+    <div style="text-align:right"><div class="num">${money(s.amount)}</div><button class="sm" data-act="undo" data-id="${s.id}" style="margin-top:4px">Undo</button></div></div>`).join("")}
+  <div class="sec"><h2>Your records</h2></div>
   <p class="soft">Everything is saved on this phone only. Clearing your browser data or losing the phone removes it, so download a backup now and then and keep it somewhere safe, such as your email or WhatsApp to yourself.</p>
   <div class="card"><div class="row"><span>Last backup</span><span class="num">${lastBackup()?new Date(lastBackup()).toLocaleDateString():"Never"}</span></div>
   <button class="pri" data-act="export">Download my records</button>
   ${canShareFile()?`<button style="width:100%;margin-top:8px" data-act="share">Send backup to WhatsApp or email</button>`:""}
-  <label for="restore" style="margin-top:16px">Restore from a backup file</label><input id="restore" type="file" accept=".json,application/json">
+  <label for="restore" style="margin-top:16px">Restore from a backup file</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json">
   ${ui.pending?`<p>Backup from ${esc(new Date(ui.pending.exported).toLocaleString())}: ${ui.pending.data.items.length} items, ${ui.pending.data.sales.length} sales, ${ui.pending.data.debts.length} credit entries.</p><p class="msg err">This replaces everything on this phone now.</p><div class="seg"><button class="on" data-act="restoreok">Replace my records</button><button data-act="restorecancel">Cancel</button></div>`:""}
   ${msgHTML()}</div>
   ${ui.install?`<button style="width:100%;margin-bottom:10px" data-act="install">Install Gritloom on this phone</button>`:""}
@@ -251,10 +349,9 @@ function vSavings(){
 }
 function render(){
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="today";
-  $("tabs").innerHTML=VIEWS.map(x=>`<a href="#${x}"${x===v?' aria-current="page"':""}>${LABEL[x]}</a>`).join("");
-  const head=v==="today"?`<div class="brand"><span class="dot">G</span><strong>Gritloom</strong></div>`:"";
-  $("app").innerHTML=head+(["today","sell","stock"].includes(v)?modeBar():"")+({today:vToday,sell:vSell,owes:vOwes,stock:vStock,savings:vSavings})[v]();
-  if(v==="sell")fillAmt();
+  $("tabs").innerHTML=VIEWS.map(x=>`<a href="#${x}"${x===v?' aria-current="page"':""}>${ic(x)}${LABEL[x]}</a>`).join("");
+  $("app").innerHTML=(["sell","stock"].includes(v)?modeBar():"")+({today:vToday,sell:vSell,owes:vOwes,stock:vStock,savings:vSavings})[v]();
+  if(v==="sell"){if(ui.sellItem&&S.items.some(i=>i.id===ui.sellItem))$("item").value=ui.sellItem;ui.sellItem=null;fillAmt()}
 }
 const unitPrice=(it,q)=>S.mode==="wholesale"&&it.wprice>0&&q>=(it.wmin||1)?it.wprice:it.price;
 function fillAmt(){
@@ -262,7 +359,7 @@ function fillAmt(){
   const q=parseInt($("qty").value)||0;$("amt").value=(unitPrice(it,q)*q).toFixed(2);
 }
 
-document.addEventListener("input",e=>{if(e.target.id==="qty")fillAmt()});
+document.addEventListener("input",e=>{if(e.target.id==="qty")fillAmt();if(e.target.id==="find"){ui.find=e.target.value;$("found").innerHTML=found(ui.find)}});
 document.addEventListener("change",e=>{if(e.target.id==="item")fillAmt();if(e.target.id==="restore")readBackup(e.target.files[0])});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
@@ -303,7 +400,13 @@ document.addEventListener("click",e=>{
   if(a==="rmgoal")S.goals=S.goals.filter(x=>x.id!==id);
   if(a==="adddebt"){const n=v("on"),amt=parseFloat(v("oa"));if(!n||!(amt>0))say("Enter the customer’s name and the amount owed.",1);else{S.debts.push({id:uid(),t:Date.now(),customer:n,phone:v("op"),amount:amt,paid:0});say(`${n} added.`)}}
   if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));if(d&&m>0){d.paid=Math.min(d.amount,d.paid+m);say("")}}
-  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:ui.install}}else ui.clear=true}
+  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:ui.install,find:"",editName:false,editTarget:false,sellItem:null}}else ui.clear=true}
+  if(a==="editname"){ui.editName=true;render();$("nm").focus();return}
+  if(a==="savename"){S.name=v("nm").slice(0,40);ui.editName=false}
+  if(a==="edittarget"){ui.editTarget=!ui.editTarget;render();if(ui.editTarget)$("tg").focus();return}
+  if(a==="savetarget"){const t=parseFloat(v("tg"));S.target=t>0?t:0;ui.editTarget=false}
+  if(a==="bell"){$("low").scrollIntoView({behavior:"smooth"});return}
+  if(a==="sellitem"){ui.sellItem=id;ui.find="";location.hash="sell";return}
   if(a==="export"){const u=URL.createObjectURL(backupFile()),l=document.createElement("a");l.href=u;l.download=backupName();document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);markBackup();say("Backup downloaded. Keep the file somewhere safe.")}
   if(a==="share"){navigator.share({files:[backupFile()],title:"Gritloom backup"}).then(()=>{markBackup();say("Backup sent.");render()}).catch(()=>{});return}
   if(a==="restoreok"&&ui.pending){S=ui.pending.data;ui.pending=null;ui.group=null;say("Your records were restored.")}
