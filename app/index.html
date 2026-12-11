@@ -93,10 +93,19 @@ nav a .ic{width:24px;height:24px}
 nav a[aria-current="page"]{color:var(--ink)}
 nav a[aria-current="page"]::before{content:"";position:absolute;top:0;width:28px;height:4px;border-radius:0 0 4px 4px;background:var(--gold)}
 nav a[aria-current="page"] .ic{fill:var(--tint)}
+/* lock screen */
+#lock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px}
+.lockbox{width:100%;max-width:360px;text-align:center}.lockbox .avatar{margin:0 auto 14px}.lockbox h1{margin-bottom:8px}
+.lockbox label,.lockbox .soft{text-align:left}
+.pins{display:flex;justify-content:center;gap:16px;margin:18px 0 4px}.pins span{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}.pins span.on{background:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;margin-top:10px}
+.keys button{width:72px;height:72px;border-radius:50%;font-size:26px;background:var(--tint);border:0;padding:0}
+.keys button.txt{background:transparent;font-size:15px}
 @media (prefers-reduced-motion:no-preference){.hero{animation:rise .4s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
+<div id="lock" hidden></div>
 <main id="app"></main>
 <nav aria-label="Main"><div id="tabs"></div></nav>
 <script>
@@ -246,6 +255,7 @@ function vToday(){
   <label for="restore" style="margin-top:16px">Restore from a backup file</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json">
   ${ui.pending?`<p>Backup from ${esc(new Date(ui.pending.exported).toLocaleString())}: ${ui.pending.data.items.length} items, ${ui.pending.data.sales.length} sales, ${ui.pending.data.debts.length} credit entries.</p><p class="msg err">This replaces everything on this phone now.</p><div class="seg"><button class="on" data-act="restoreok">Replace my records</button><button data-act="restorecancel">Cancel</button></div>`:""}
   ${msgHTML()}</div>
+  ${pinCard()}
   ${ui.install?`<button style="width:100%;margin-bottom:10px" data-act="install">Install Gritloom on this phone</button>`:""}
   <button data-act="clear">${ui.clear?"Tap again to delete everything":"Clear all records"}</button>`;
 }
@@ -347,7 +357,118 @@ function scoreView(){
 function vSavings(){
   return `<h1>Savings</h1><div class="chips">${Object.keys(SV).map(k=>`<button data-act="sv" data-v="${k}" class="${ui.sv===k?"on":""}">${SV[k]}</button>`).join("")}</div>`+(ui.sv==="group"?vGroups():ui.sv==="score"?scoreView()+msgHTML():goalView(ui.sv)+msgHTML());
 }
+/* ---- PIN lock (simple lock: hides the app, records themselves are not encrypted) ----
+   Stored under its own key, never in backups. Only salted PBKDF2 hashes of the PIN and recovery code are kept. */
+const LKEY="gritloom:lock",RELOCK_MS=60000;
+let L=null;try{L=JSON.parse(localStorage.getItem(LKEY)||"null")}catch(e){L=null}
+if(!(L&&typeof L.pin==="string"&&typeof L.salt==="string"))L=null;
+let locked=!!L,lockBusy=false,hiddenAt=0;
+const saveLock=()=>{try{L?localStorage.setItem(LKEY,JSON.stringify(L)):localStorage.removeItem(LKEY)}catch(e){}};
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const newSalt=()=>b64(crypto.getRandomValues(new Uint8Array(16)));
+async function kdf(secret,salt){
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),"PBKDF2",false,["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unb64(salt),iterations:150000},k,256));
+}
+const RC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const makeRec=()=>[...crypto.getRandomValues(new Uint32Array(8))].map(x=>RC[x%RC.length]).join("").replace(/^(.{4})/,"$1-");
+const normRec=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const okPin=p=>/^\d{4}$/.test(p);
+const waitLeft=()=>L?Math.max(0,(L.until||0)-Date.now()):0;
+const waitMsg=()=>`Too many wrong tries. Wait ${Math.ceil(waitLeft()/1000)} seconds, then try again.`;
+function failed(){L.fails=(L.fails||0)+1;if(L.fails%5===0)L.until=Date.now()+Math.min(3600e3,30e3*2**(L.fails/5-1));saveLock()}
+async function pinMatches(p){return okPin(p)&&await kdf(p,L.salt)===L.pin}
+async function storePin(p){const salt=newSalt();const pin=await kdf(p,salt);L=Object.assign(L||{},{salt,pin,fails:0,until:0});}
+let ld={pe:"",msg:"",err:false,mode:"pin"}; // lock-screen state
+const pmsg=(m,e)=>{ui.pmsg=m;ui.perr=!!e};
+const pmsgHTML=()=>`<p class="msg${ui.perr?" err":""}" role="status">${esc(ui.pmsg||"")}</p>`;
+function vLock(){
+  const m=`<p class="msg${ld.err?" err":""}" role="status" aria-live="assertive">${esc(ld.msg)}</p>`;
+  if(ld.mode==="recover")return `<div class="lockbox"><span class="avatar">G</span><h1>Forgot your PIN?</h1>
+    <p class="soft">Enter the recovery code you wrote down when you set the PIN, then choose a new PIN. Your records stay as they are.</p>
+    <label for="rc">Recovery code</label><input id="rc" autocomplete="off" autocapitalize="characters" placeholder="e.g. ABCD-2345">
+    <label for="n1">New 4-digit PIN</label><input id="n1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <label for="n2">Repeat new PIN</label><input id="n2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <button class="pri" data-act="lkrecover">Reset PIN and open</button><button style="width:100%;margin-top:8px" data-act="lkback">Back</button>${m}
+    <p class="soft">Lost the code too? Restore a backup file on another phone, or ask someone you trust to help clear this app’s data (this deletes the records on this phone).</p></div>`;
+  return `<div class="lockbox"><span class="avatar">${esc(initials(S.name))}</span><h1>Enter your PIN</h1>
+  <div class="pins" aria-label="${ld.pe.length} of 4 digits entered">${[0,1,2,3].map(i=>`<span class="${i<ld.pe.length?"on":""}"></span>`).join("")}</div>${m}
+  <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="key" data-v="${n}">${n}</button>`).join("")}<button class="txt" data-act="lkforgot">Forgot?</button><button data-act="key" data-v="0">0</button><button class="txt" data-act="key" data-v="del" aria-label="Delete last digit">⌫</button></div></div>`;
+}
+async function pressKey(k){
+  if(lockBusy)return;
+  if(waitLeft()>0){ld.msg=waitMsg();ld.err=true;render();return}
+  if(k==="del")ld.pe=ld.pe.slice(0,-1);else if(ld.pe.length<4)ld.pe+=k;
+  ld.msg="";render();
+  if(ld.pe.length<4)return;
+  lockBusy=true;
+  const ok=await pinMatches(ld.pe);
+  lockBusy=false;ld.pe="";
+  if(ok){L.fails=0;L.until=0;saveLock();locked=false;ld.msg="";render();return}
+  failed();ld.msg=waitLeft()>0?waitMsg():"Wrong PIN. Try again.";ld.err=true;render();
+}
+async function lockAction(a,b,v){
+  if(a==="key")return pressKey(b.dataset.v);
+  if(a==="lkforgot"){ld={pe:"",msg:"",err:false,mode:"recover"};return render()}
+  if(a==="lkback"){ld={pe:"",msg:"",err:false,mode:"pin"};return render()}
+  if(a==="lkrecover"&&!lockBusy){
+    if(waitLeft()>0){ld.msg=waitMsg();ld.err=true;return render()}
+    const rc=v("rc"),n1=v("n1"),n2=v("n2");
+    if(!okPin(n1)||n1!==n2){ld.msg="Enter the same 4-digit new PIN twice.";ld.err=true;return render()}
+    lockBusy=true;const ok=!!L.rec&&await kdf(normRec(rc),L.rsalt)===L.rec;
+    if(!ok){lockBusy=false;failed();ld.msg=waitLeft()>0?waitMsg():"That recovery code is not right.";ld.err=true;return render()}
+    await storePin(n1);lockBusy=false;saveLock();locked=false;ld={pe:"",msg:"",err:false,mode:"pin"};pmsg("PIN changed. Your records are safe.");render();
+  }
+}
+async function pinCardAction(a,v){
+  if(lockBusy)return;
+  if(a==="pinform"){ui.pinForm=v;pmsg("");return render()}
+  if(a==="pincancel"){ui.pinForm=null;pmsg("");return render()}
+  if(a==="recdone"){ui.recShow=null;pmsg("PIN lock is on.");return render()}
+  if(a==="locknow"){locked=true;ld={pe:"",msg:"",err:false,mode:"pin"};return render()}
+  const val=n=>$(n)?$(n).value.trim():"";
+  if(a==="pinset"){
+    const p1=val("p1"),p2=val("p2");
+    if(!okPin(p1)||p1!==p2){pmsg("Enter the same 4 digits twice.",1);return render()}
+    lockBusy=true;const rec=makeRec(),rsalt=newSalt();
+    L={rsalt,rec:await kdf(normRec(rec),rsalt)};await storePin(p1);lockBusy=false;saveLock();
+    ui.pinForm=null;ui.recShow=rec;pmsg("");return render();
+  }
+  if(a==="pinchange"||a==="pinoff"){
+    if(waitLeft()>0){pmsg(waitMsg(),1);return render()}
+    lockBusy=true;const ok=await pinMatches(val("pc"));lockBusy=false;
+    if(!ok){failed();pmsg(waitLeft()>0?waitMsg():"Your current PIN is not right.",1);return render()}
+    if(a==="pinoff"){L=null;saveLock();ui.pinForm=null;pmsg("PIN lock is off.");return render()}
+    const p1=val("p1"),p2=val("p2");
+    if(!okPin(p1)||p1!==p2){pmsg("Enter the same 4-digit new PIN twice.",1);return render()}
+    lockBusy=true;await storePin(p1);lockBusy=false;saveLock();ui.pinForm=null;pmsg("PIN changed.");return render();
+  }
+}
+const pinIn=(id,lab)=>`<label for="${id}">${lab}</label><input id="${id}" type="password" inputmode="numeric" maxlength="4" autocomplete="off">`;
+function pinCard(){
+  let h=`<div class="sec"><h2>PIN lock</h2></div><div class="card">`;
+  if(ui.recShow)h+=`<p><strong>Write down your recovery code</strong> and keep it away from this phone. You need it if you forget your PIN. It will not be shown again.</p>
+    <p class="big" style="font-size:28px;letter-spacing:.08em;text-align:center;margin:12px 0">${esc(ui.recShow)}</p>
+    <button class="pri" data-act="recdone">I have written it down</button>`;
+  else if(!L){h+=`<p class="soft" style="margin-top:0">Ask for a 4-digit PIN when Gritloom opens and after 1 minute away. It stops people casually looking at your records. It is a simple lock: someone with technical skill could still read them.</p>`+
+    (ui.pinForm==="set"?pinIn("p1","Choose a 4-digit PIN")+pinIn("p2","Repeat the PIN")+`<button class="pri" data-act="pinset">Turn on PIN lock</button><button style="width:100%;margin-top:8px" data-act="pincancel">Cancel</button>`
+    :`<button class="pri" data-act="pinform" data-v="set">Set a PIN</button>`);}
+  else{h+=`<div class="row"><span>PIN lock</span><span class="pill">On</span></div>`+
+    (ui.pinForm==="change"?pinIn("pc","Current PIN")+pinIn("p1","New 4-digit PIN")+pinIn("p2","Repeat new PIN")+`<button class="pri" data-act="pinchange">Save new PIN</button><button style="width:100%;margin-top:8px" data-act="pincancel">Cancel</button>`
+    :ui.pinForm==="off"?pinIn("pc","Current PIN")+`<button class="pri" data-act="pinoff">Turn off PIN lock</button><button style="width:100%;margin-top:8px" data-act="pincancel">Cancel</button>`
+    :`<div class="seg" style="margin-top:14px"><button data-act="locknow">Lock now</button><button data-act="pinform" data-v="change">Change PIN</button><button data-act="pinform" data-v="off">Turn off</button></div>`);}
+  return h+pmsgHTML()+`</div>`;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(L&&!locked&&hiddenAt&&Date.now()-hiddenAt>RELOCK_MS){locked=true;ld={pe:"",msg:"",err:false,mode:"pin"};render()}
+});
+document.addEventListener("keydown",e=>{if(!locked||ld.mode!=="pin")return;if(/^\d$/.test(e.key))pressKey(e.key);else if(e.key==="Backspace")pressKey("del")});
 function render(){
+  const nav=document.querySelector("nav");
+  if(locked){$("lock").hidden=false;$("lock").innerHTML=vLock();$("app").innerHTML="";$("app").hidden=true;nav.hidden=true;return}
+  $("lock").hidden=true;$("lock").innerHTML="";$("app").hidden=false;nav.hidden=false;
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="today";
   $("tabs").innerHTML=VIEWS.map(x=>`<a href="#${x}"${x===v?' aria-current="page"':""}>${ic(x)}${LABEL[x]}</a>`).join("");
   $("app").innerHTML=(["sell","stock"].includes(v)?modeBar():"")+({today:vToday,sell:vSell,owes:vOwes,stock:vStock,savings:vSavings})[v]();
@@ -364,6 +485,8 @@ document.addEventListener("change",e=>{if(e.target.id==="item")fillAmt();if(e.ta
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,v=n=>$(n).value.trim();
+  if(locked){lockAction(a,b,v);return}
+  if(["pinform","pincancel","recdone","locknow","pinset","pinchange","pinoff"].includes(a)){pinCardAction(a,b.dataset.v);return}
   if(a!=="clear")ui.clear=false;
   if(a==="method"){ui.method=b.dataset.v;const k=v("item"),q=v("qty"),m=v("amt");render();$("item").value=k;$("qty").value=q;$("amt").value=m;return}
   if(a==="quick"){$("item").value=id;$("qty").value=1;fillAmt();return}
