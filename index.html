@@ -84,6 +84,7 @@ h2{font-size:clamp(26px,5vw,38px);text-align:center;max-width:16em;margin:0 auto
 .band h3{font-size:24px;color:var(--gold)}.band p{margin:6px 0 0;opacity:.88;font-size:14.5px}
 footer{background:var(--g2);color:var(--cream);padding:38px 0 30px;font-size:13.5px}
 footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
+.flinks{display:flex;flex-wrap:wrap;gap:6px 18px;opacity:.9!important}.flinks a{text-decoration:underline}
 @media (min-width:760px){.links{display:flex}.two{grid-template-columns:1fr 1fr}.feats{grid-template-columns:repeat(4,1fr)}.band{grid-template-columns:1fr auto}}
 @media (prefers-reduced-motion:no-preference){.badge,.hero h1{animation:rise .5s ease-out both}.stage{animation:rise .7s .1s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
 </style>
@@ -92,16 +93,16 @@ footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
 <header class="hero"><div class="wrap">
   <nav>
     <a class="logo" href="#top"><span class="dot">G</span>Gritloom</a>
-    <div class="links"><a href="#why">Features</a><a href="#modes">Retail and wholesale</a><a href="#restock">Restock</a><a href="#contact">Contact</a></div>
+    <div class="links"><a href="#why">Features</a><a href="#modes">Retail and wholesale</a><a href="#restock">Restock</a><a href="contact/">Contact</a></div>
     <span class="sp"></span>
     <a class="btn ghost sm" href="app/">Open app</a>
-    <a class="btn gold sm" href="#contact">Register interest</a>
+    <a class="btn gold sm" href="register/">Register interest</a>
   </nav>
   <div class="center" id="top">
     <a class="badge" href="app/#owes"><b>New</b> Credit book and WhatsApp summaries →</a>
     <h1>A day well kept.</h1>
     <p class="sub">Record keeping for traders, made easy. We help market traders and artisans in Ghana record sales, stock, credit and savings, in cash or mobile money, and keep their trading day in view.</p>
-    <div class="cta"><a class="btn gold" href="app/">Open the app →</a><a class="btn ghost" href="#contact">Talk to us →</a></div>
+    <div class="cta"><a class="btn gold" href="app/">Open the app →</a><a class="btn ghost" href="contact/">Talk to us →</a></div>
   </div>
   <div class="stage" aria-hidden="true">
     <div class="laptop">
@@ -135,11 +136,11 @@ footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
     <h2>We keep your trading day in view</h2>
     <div class="two">
       <div class="dcard"><h3>For retail</h3><p>Tap an item, confirm the amount, done. Cash, mobile money or credit, recorded in seconds.</p>
-        <a class="btn gold sm" href="app/">Retail →</a>
+        <a class="btn gold sm" href="app/?mode=retail">Retail →</a>
         <div class="mini"><b>Record a sale</b><div class="chips"><i>Tomato tin</i><i>Rice 5kg</i><i>Soap</i></div>
           <div class="r"><span>Quantity</span><span>2</span></div><div class="r"><span>Amount</span><span>GHS 24.00</span></div><div class="r"><span>Paid by</span><span>Cash</span></div></div></div>
       <div class="dcard"><h3>For wholesale</h3><p>Bulk prices that apply automatically, customer names, and a credit book with WhatsApp reminders.</p>
-        <a class="btn gold sm" href="app/">Wholesale →</a>
+        <a class="btn gold sm" href="app/?mode=wholesale">Wholesale →</a>
         <div style="margin-top:auto;width:100%"><div class="float"><small>12 or more units</small><b>GHS 8.00 each</b></div>
           <div class="float"><small>Owes me</small><b>GHS 240.00</b></div>
           <div class="float" style="border-radius:14px 14px 0 0;margin-bottom:0"><small>Reminder</small><b>Sent on WhatsApp</b></div></div></div>
@@ -167,7 +168,8 @@ footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
 <footer id="contact"><div class="wrap">
   <a class="logo" href="#top"><span class="dot">G</span>Gritloom</a>
   <p>Gritloom is in development. It records the payments a seller reports and does not process or verify them. Group savings records do not hold or move funds.</p>
-  <p>Talk to us: <a href="mailto:antwicornelius1@gmail.com" style="text-decoration:underline">antwicornelius1@gmail.com</a>  ·  +233 531 352 273</p>
+  <p>Talk to us: <a href="mailto:antwicornelius1@gmail.com" style="text-decoration:underline">antwicornelius1@gmail.com</a>  ·  <a href="tel:+233531352273" style="text-decoration:underline">+233 531 352 273</a>  ·  <a href="https://wa.me/233531352273" target="_blank" rel="noopener" style="text-decoration:underline">WhatsApp</a></p>
+  <p class="flinks"><a href="contact/">Contact</a><a href="register/">Register interest</a><a href="privacy/">Privacy</a><a href="app/">Open the app</a><a href="restock/">Restock</a></p>
 </div></footer>
 </body>
 </html>

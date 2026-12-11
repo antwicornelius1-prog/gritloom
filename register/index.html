@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Register interest: Gritloom</title>
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><a class="logo" href="../"><span class="dot">G</span>Gritloom</a><a class="back" href="../">← Home</a></div>
+  <h1>Register your interest</h1>
+  <p>Tell us a little about you. We will get back to you on WhatsApp or by phone.</p>
+</div></header>
+<main><div class="wrap">
+  <div class="card">
+    <label for="name" style="margin-top:0">Your name</label><input id="name" autocomplete="name">
+    <label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0244000000">
+    <label for="area">Town or market</label><input id="area" placeholder="e.g. Makola, Accra">
+    <label for="type">What kind of business?</label>
+    <select id="type">
+      <option value="">Choose one</option>
+      <option>Market trader</option><option>Artisan</option><option>Retail shop</option><option>Wholesaler</option><option>Savings group</option><option>Other</option>
+    </select>
+    <label>What are you interested in?</label>
+    <div class="opts" role="radiogroup" aria-label="What are you interested in?">
+      <label class="opt"><input type="radio" name="want" value="Using Gritloom for my business" checked>Using Gritloom for my business</label>
+      <label class="opt"><input type="radio" name="want" value="Becoming a field officer">Becoming a field officer who helps traders record sales</label>
+      <label class="opt"><input type="radio" name="want" value="Partnering or supplying">Partnering with Gritloom or supplying traders</label>
+      <label class="opt"><input type="radio" name="want" value="Something else">Something else</label>
+    </div>
+    <label for="note">Anything else? (optional)</label><textarea id="note" rows="3"></textarea>
+    <label class="opt" style="margin-top:14px"><input type="checkbox" id="ok">I agree that Gritloom may contact me about this. My details are only used to reply to me.</label>
+    <button class="btn gold" id="wa"><svg viewBox="0 0 24 24"><path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/></svg>Send on WhatsApp</button>
+    <button class="btn line" id="em">Send by email instead</button>
+    <p class="msg" id="msg" role="status"></p>
+    <p class="soft">Nothing is stored on this page. Your message opens in WhatsApp or your email app, and you choose whether to send it. <a href="../privacy/">How we use your details</a>.</p>
+    <a id="go" target="_blank" rel="noopener" hidden></a>
+  </div>
+</div></main>
+<footer><a href="../contact/">Contact</a><a href="../privacy/">Privacy</a><a href="../app/">Open the app</a></footer>
+<script>
+const WA="233531352273",EMAIL="antwicornelius1@gmail.com";
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim().slice(0,300);
+function build(){
+  const name=val("name"),phone=val("phone");
+  if(!name||!phone){say("Please enter your name and phone number.",1);return null}
+  if(phone.replace(/\D/g,"").length<9){say("Please check your phone number.",1);return null}
+  if(!$("ok").checked){say("Please tick the box so we may contact you.",1);return null}
+  const want=document.querySelector('input[name=want]:checked').value,area=val("area"),type=val("type"),note=val("note");
+  say("");
+  return "Gritloom: register interest\nName: "+name+"\nPhone: "+phone+(area?"\nArea: "+area:"")+(type?"\nBusiness: "+type:"")+"\nInterested in: "+want+(note?"\nNote: "+note:"");
+}
+function say(m,e){$("msg").textContent=m;$("msg").className="msg"+(e?" err":"")}
+function open(url){const a=$("go");a.href=url;a.click()}
+$("wa").onclick=()=>{const t=build();if(!t)return;open("https://wa.me/"+WA+"?text="+encodeURIComponent(t));say("If WhatsApp did not open, tap the button again or send by email.")};
+$("em").onclick=()=>{const t=build();if(!t)return;location.href="mailto:"+EMAIL+"?subject="+encodeURIComponent("Gritloom: register interest")+"&body="+encodeURIComponent(t);say("Your email app should open with the message ready to send.")};
+</script>
+</body>
+</html>

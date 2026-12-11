@@ -264,7 +264,8 @@ function vToday(){
   ${msgHTML()}</div>
   ${pinCard()}
   ${ui.install?`<button style="width:100%;margin-bottom:10px" data-act="install">Install Gritloom on this phone</button>`:""}
-  <button data-act="clear">${ui.clear?"Tap again to delete everything":"Clear all records"}</button>`;
+  <button data-act="clear">${ui.clear?"Tap again to delete everything":"Clear all records"}</button>
+  <p class="soft" style="margin-top:24px;text-align:center"><a href="../contact/" style="color:inherit">Help and contact</a> · <a href="../privacy/" style="color:inherit">Privacy</a> · <a href="../" style="color:inherit">About Gritloom</a></p>`;
 }
 
 function vSell(){
@@ -561,6 +562,8 @@ window.addEventListener("hashchange",()=>{say("");ui.pending=null;render()});
 const onToday=()=>!VIEWS.includes(location.hash.slice(1))||location.hash==="#today";
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;ui.install=true;if(onToday())render()});
 window.addEventListener("appinstalled",()=>{installEvt=null;ui.install=false;if(onToday())render()});
+const qm=new URLSearchParams(location.search).get("mode");
+if(qm==="retail"||qm==="wholesale"){S.mode=qm;save();history.replaceState(null,"",location.pathname+"#sell")}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
 </script>
