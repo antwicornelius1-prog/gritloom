@@ -87,6 +87,23 @@ footer .wrap{display:grid;gap:12px}footer p{margin:0;opacity:.75;max-width:46em}
 .flinks{display:flex;flex-wrap:wrap;gap:6px 18px;opacity:.9!important}.flinks a{text-decoration:underline}
 @media (min-width:760px){.links{display:flex}.two{grid-template-columns:1fr 1fr}.feats{grid-template-columns:repeat(4,1fr)}.band{grid-template-columns:1fr auto}}
 @media (prefers-reduced-motion:no-preference){.badge,.hero h1{animation:rise .5s ease-out both}.stage{animation:rise .7s .1s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+/* small phones: bigger single phone picture, roomier features */
+@media (max-width:560px){
+.badge{font-size:12px;max-width:100%;white-space:nowrap}
+.stage{max-width:360px;padding-bottom:6cqw}
+.laptop{display:none}
+.phone{position:relative;right:auto;top:auto;display:block;width:62%;margin:0 auto;border-width:2cqw;border-radius:8cqw;padding:5.5cqw;font-size:4cqw}
+.phone .big{font-size:7.4cqw;margin:1.4cqw 0 3cqw;white-space:nowrap}
+.phone .hero2{border-radius:4.5cqw;padding:4.5cqw;margin-bottom:3cqw}
+.phone .hero2 .big{font-size:6.4cqw;margin-top:1cqw}
+.phone .row2{padding:1.6cqw 0;border-top-width:.4cqw}
+.gcard{width:44%;left:-2%;bottom:3cqw;border-radius:5cqw;padding:4.5cqw;font-size:4.2cqw}
+.gcard small{font-size:3.2cqw}
+.feats{grid-template-columns:1fr;gap:20px}
+.feat{display:grid;grid-template-columns:46px 1fr;column-gap:14px;align-items:start}
+.feat .ic{grid-row:span 2;margin:0}
+.feat p{font-size:14.5px}
+}
 </style>
 </head>
 <body>
