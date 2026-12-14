@@ -126,7 +126,7 @@ const KEY="gritloom:v1";
 const TL="../restock/";
 // Trustline link carrying the names of low-stock items in the # part (stays on the phone, never sent to a server).
 const tlLink=()=>{const low=S.items.filter(i=>i.qty<=3).slice(0,30).map(i=>i.name);return TL+(low.length?"#items="+encodeURIComponent(JSON.stringify(low)):"")};
-let S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};
+let S={items:[],sales:[],savings:[],debts:[],mode:"retail"};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 let persistAsked=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -156,13 +156,27 @@ function cleanData(d){
     items:arr(d.items).map(i=>({id:newId(i.id),name:str(i.name)||"Item",price:pos(i.price),cost:i.cost==null?null:pos(i.cost),wprice:pos(i.wprice),wmin:Math.max(0,int(i.wmin)),qty:int(i.qty)})),
     sales:arr(d.sales).map(s=>({id:newId(s.id),t:pos(s.t),itemId:okId(s.itemId),name:str(s.name)||"Item",qty:Math.max(0,int(s.qty)),amount:pos(s.amount),cost:pos(s.cost),method:oneOf(s.method,["cash","momo","credit"]),mode:oneOf(s.mode,["retail","wholesale"]),customer:str(s.customer)})),
     debts:arr(d.debts).map(x=>({id:newId(x.id),t:pos(x.t),customer:str(x.customer)||"Customer",phone:str(x.phone,30),amount:pos(x.amount),paid:pos(x.paid),saleId:okId(x.saleId)||undefined,payments:arr(x.payments).map(y=>({t:pos(y.t),amount:pos(y.amount),method:oneOf(y.method,["cash","momo"])}))})),
-    goals:arr(d.goals).map(g=>({id:newId(g.id),type:oneOf(g.type,["emergency","invest"]),name:str(g.name)||"Goal",target:pos(g.target)||1,saves:arr(g.saves).map(v=>({t:pos(v.t),amount:pos(v.amount)}))})),
-    groups:arr(d.groups).map(g=>({id:newId(g.id),name:str(g.name)||"Group",contribs:arr(g.contribs).map(c=>({id:newId(c.id),t:pos(c.t),member:str(c.member)||"Member",amount:pos(c.amount)}))})),
+    savings:cleanSavings(migrateSavings(d)),
     mode:oneOf(d.mode,["retail","wholesale"]),
     name:str(d.name,40),
     target:pos(d.target)
   };
 }
+/* ---- Savings: where the trader saves, what for, and what they put aside each day.
+   Gritloom only keeps the record; the money stays with the group, bank or wallet. ---- */
+const PLACE={group:"Savings group (susu)",bank:"Bank",sl:"Savings and loans",cu:"Credit union",momo:"Mobile money savings",other:"Other"};
+const cleanSavings=list=>arr(list).map(p=>({id:newId(p.id),kind:Object.keys(PLACE).includes(p.kind)?p.kind:"other",name:str(p.name,80)||"My savings",purpose:str(p.purpose,80),
+  entries:arr(p.entries).map(e=>({id:newId(e.id),t:pos(e.t),amount:pos(e.amount),note:str(e.note,80)})).filter(e=>e.amount>0)}));
+// Older versions kept "goals" and "groups". Turn them into savings places so no amount is lost.
+function migrateSavings(d){
+  if(Array.isArray(d.savings)&&d.savings.length)return d.savings;
+  const out=[];
+  arr(d.groups).forEach(g=>out.push({id:g.id,kind:"group",name:str(g.name)||"Savings group",purpose:"",entries:arr(g.contribs).map(c=>({id:c.id,t:c.t,amount:c.amount,note:str(c.member)}))}));
+  arr(d.goals).forEach(g=>out.push({id:g.id,kind:"other",name:"Where I save (tap Edit)",purpose:str(g.name),entries:arr(g.saves).map(v=>({t:v.t,amount:v.amount}))}));
+  return out;
+}
+try{S.savings=cleanSavings(migrateSavings(S))}catch(e){S.savings=[]}
+delete S.goals;delete S.groups;
 async function readBackup(file){
   if(!file)return;
   ui.pending=null;
@@ -183,7 +197,7 @@ const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const VIEWS=["today","sell","owes","stock","savings"];
 const LABEL={today:"Today",sell:"Sell",owes:"Owes me",stock:"Stock",savings:"Savings"};
-let ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:false,find:"",editName:false,editTarget:false,sellItem:null};
+let ui={method:"cash",msg:"",err:false,clear:false,pending:null,install:false,find:"",editName:false,editTarget:false,sellItem:null};
 let installEvt=null;
 const say=(m,e)=>{ui.msg=m;ui.err=!!e};
 const msgHTML=()=>`<p class="msg${ui.err?" err":""}" role="status">${esc(ui.msg)}</p>`;
@@ -235,6 +249,12 @@ function dayFigures(){
   const repC=sum(pays.filter(x=>x.method!=="momo").map(x=>x.amount)),repM=sum(pays.filter(x=>x.method==="momo").map(x=>x.amount));
   return {ts,tot,mo,cr,pr,repC,repM,cashIn:tot-mo-cr+repC,momoIn:mo+repM};
 }
+function recordHabit(){
+  const days=new Set(S.sales.filter(s=>s.t>=Date.now()-30*864e5).map(s=>new Date(s.t).toDateString())).size;
+  return `<div class="sec"><h2>Record habit</h2></div><div class="card"><div class="row"><span>Days with sales recorded, last 30 days</span><span class="num">${days} of 30</span></div>
+  <div class="bar" role="progressbar" aria-valuenow="${days}" aria-valuemin="0" aria-valuemax="30"><span style="width:${Math.round(days/30*100)}%"></span></div>
+  <p class="soft" style="margin:0">This shows how steadily you keep records. It is not a credit score, and Gritloom does not lend.</p></div>`;
+}
 function vToday(){
   const {ts,tot,mo,cr,pr,repC,repM,cashIn,momoIn}=dayFigures();
   const low=S.items.filter(i=>i.qty<=3);
@@ -267,13 +287,14 @@ function vToday(){
     recent.map(s=>`<div class="card li"><span class="dotic">${ic(s.method==="momo"?"momo":s.method==="credit"?"credit":"cash")}</span><div class="grow"><div>${esc(s.name)} × ${s.qty}${s.customer?" for "+esc(s.customer):""}</div>
     <div class="soft">${new Date(s.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${methodName(s.method)}</div></div>
     <div style="text-align:right"><div class="num">${money(s.amount)}</div><button class="sm" data-act="undo" data-id="${s.id}" style="margin-top:4px">Undo</button></div></div>`).join("")}
+  ${recordHabit()}
   <div class="sec"><h2>Your records</h2></div>
   <p class="soft">Everything is saved on this phone only. Clearing your browser data or losing the phone removes it, so download a backup now and then and keep it somewhere safe, such as your email or WhatsApp to yourself.</p>
   <div class="card"><div class="row"><span>Last backup</span><span class="num">${lastBackup()?new Date(lastBackup()).toLocaleDateString():"Never"}</span></div>
   <button class="pri" data-act="export">Download my records</button>
   ${canShareFile()?`<button style="width:100%;margin-top:8px" data-act="share">Send backup to WhatsApp or email</button>`:""}
   <label for="restore" style="margin-top:16px">Restore from a backup file</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json">
-  ${ui.pending?`<p>Backup from ${esc(new Date(ui.pending.exported).toLocaleString())}: ${ui.pending.data.items.length} items, ${ui.pending.data.sales.length} sales, ${ui.pending.data.debts.length} credit entries.</p><p class="msg err">This replaces everything on this phone now.</p><div class="seg"><button class="on" data-act="restoreok">Replace my records</button><button data-act="restorecancel">Cancel</button></div>`:""}
+  ${ui.pending?`<p>Backup from ${esc(new Date(ui.pending.exported).toLocaleString())}: ${ui.pending.data.items.length} items, ${ui.pending.data.sales.length} sales, ${ui.pending.data.debts.length} credit entries, ${ui.pending.data.savings.length} savings places.</p><p class="msg err">This replaces everything on this phone now.</p><div class="seg"><button class="on" data-act="restoreok">Replace my records</button><button data-act="restorecancel">Cancel</button></div>`:""}
   ${msgHTML()}</div>
   ${pinCard()}
   ${ui.install?`<button style="width:100%;margin-bottom:10px" data-act="install">Install Gritloom on this phone</button>`:""}
@@ -318,31 +339,13 @@ function vStock(){
   <div class="row inline" style="justify-content:flex-start"><span class="soft">Set cost</span><input id="k-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Cost each for ${esc(i.name)}"><button class="sm" data-act="setcost" data-id="${i.id}">Save</button></div>${S.mode==="wholesale"?`<div class="row inline" style="justify-content:flex-start"><span class="soft">Wholesale</span><input id="w-${i.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price" aria-label="Wholesale price for ${esc(i.name)}"><input id="m-${i.id}" type="number" min="2" inputmode="numeric" placeholder="Min" aria-label="Wholesale minimum for ${esc(i.name)}"><button class="sm" data-act="setws" data-id="${i.id}">Save</button></div>`:""}</div>`).join("")}`;
 }
 
-function vGroups(){
-  const g=S.groups.find(x=>x.id===ui.group);
-  let h=`<h2>Group savings</h2><p class="soft">Gritloom keeps the record. It does not hold or move group money.</p>
-  <div class="chips">${S.groups.map(x=>`<button data-act="grp" data-id="${x.id}" class="${g&&g.id===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
-  <div class="card"><label for="gn" style="margin-top:0">New group name</label><input id="gn" placeholder="e.g. Market ladies susu">
-  <button class="pri" data-act="addgrp">Create group</button></div>`;
-  if(g){
-    const by={};g.contribs.forEach(c=>by[c.member]=(by[c.member]||0)+c.amount);
-    h+=`<h2>${esc(g.name)}</h2><div class="hero"><div>Total saved</div><div class="big">${money(sum(g.contribs.map(c=>c.amount)))}</div></div>
-    <div class="card" style="margin-top:12px"><label for="m" style="margin-top:0">Member name</label><input id="m">
-    <label for="a">Amount (GHS)</label><input id="a" type="number" min="0" step="0.01" inputmode="decimal">
-    <button class="pri" data-act="contrib">Add contribution</button></div>
-    ${Object.keys(by).map(m=>`<div class="card row"><span>${esc(m)}</span><span class="num">${money(by[m])}</span></div>`).join("")}
-    ${g.contribs.length?`<p class="soft">Last entry: ${esc(g.contribs[g.contribs.length-1].member)}, ${money(g.contribs[g.contribs.length-1].amount)} <button class="sm" data-act="undocontrib">Undo</button></p>`:""}`;
-  }else if(S.groups.length)h+=`<p class="soft">Tap a group above to see its contributions.</p>`;
-  return h+msgHTML();
-}
-
 const waLink=(t,p)=>"https://wa.me/"+(p||"")+"?text="+encodeURIComponent(t);
 const waNum=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"233"+d.slice(1):d};
 const owed=d=>d.amount-d.paid;
 function summary(){
   const {ts,tot,cr,pr,repC,repM,cashIn,momoIn}=dayFigures();
   const low=S.items.filter(i=>i.qty<=3);
-  return `Gritloom summary, ${new Date().toLocaleDateString()}\nSales: ${money(tot)} (${ts.length})\nCash received: ${money(cashIn)}\nMobile money received: ${money(momoIn)}`+(repC+repM>0?`\n(includes credit paid back: ${money(repC+repM)})`:"")+`\nSold on credit: ${money(cr)}\nProfit: ${money(pr)}\nOwed to me: ${money(sum(S.debts.map(owed)))}`+(low.length?`\nRunning low: ${low.map(i=>i.name+" ("+i.qty+")").join(", ")}`:"");
+  return `Gritloom summary, ${new Date().toLocaleDateString()}\nSales: ${money(tot)} (${ts.length})\nCash received: ${money(cashIn)}\nMobile money received: ${money(momoIn)}`+(repC+repM>0?`\n(includes credit paid back: ${money(repC+repM)})`:"")+`\nSold on credit: ${money(cr)}\nProfit: ${money(pr)}\nOwed to me: ${money(sum(S.debts.map(owed)))}`+(savedSince(startOfDay())>0?`\nSaved today: ${money(savedSince(startOfDay()))}`:"")+(low.length?`\nRunning low: ${low.map(i=>i.name+" ("+i.qty+")").join(", ")}`:"");
 }
 const restockText=low=>"Restock request:\n"+low.map(i=>`- ${i.name} (${i.qty} left)`).join("\n")+"\nPlease confirm price and delivery. Thank you.";
 function vOwes(){
@@ -357,32 +360,38 @@ function vOwes(){
   <div class="row inline" style="justify-content:flex-start"><input id="pd-${d.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Payment received from ${esc(d.customer)}" style="width:110px"><button class="sm" data-act="paydebt" data-v="cash" data-id="${d.id}">Paid cash</button><button class="sm" data-act="paydebt" data-v="momo" data-id="${d.id}">Paid MoMo</button></div></div>`).join("");
 }
 const modeBar=()=>`<div class="seg" style="margin:0 0 14px" role="group" aria-label="Selling mode"><button data-act="mode" data-v="retail" class="${S.mode!=="wholesale"?"on":""}">Retail</button><button data-act="mode" data-v="wholesale" class="${S.mode==="wholesale"?"on":""}">Wholesale</button></div>`;
-const SV={emergency:"Emergency fund",invest:"Investment goal",group:"Group savings",score:"Record score"};
-function goalView(type){
-  const gs=S.goals.filter(g=>g.type===type);
-  const intro=type==="emergency"?"Set money aside for hard days. Gritloom tracks your progress. The money stays in your own wallet or bank.":"Save toward a bigger goal. When you reach it, you will see plain information about licensed options, never advice on what to buy.";
-  return `<p class="soft">${intro}</p><div class="card"><label for="gname" style="margin-top:0">Goal name</label><input id="gname" placeholder="${type==="emergency"?"e.g. Three months of rent":"e.g. Second shop"}">
-  <label for="gt">Target (GHS)</label><input id="gt" type="number" min="1" step="0.01" inputmode="decimal"><button class="pri" data-act="addgoal">Create goal</button></div>`+gs.map(g=>{
-    const sv=sum(g.saves.map(x=>x.amount)),pc=Math.min(100,Math.round(sv/g.target*100));
-    return `<div class="card"><div class="row"><strong>${esc(g.name)}</strong><span class="num">${pc}%</span></div>
-    <div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pc}%"></span></div>
-    <div class="row soft"><span>${money(sv)} of ${money(g.target)}</span><button class="sm" data-act="rmgoal" data-id="${g.id}">Remove</button></div>
-    ${sv>=g.target?(type==="invest"?`<p>Goal reached. Next, ask a licensed adviser or provider about your options. Gritloom does not recommend investments.</p>`:`<p>Goal reached. Well done.</p>`):""}
-    <div class="row inline" style="justify-content:flex-start"><input id="gs-${g.id}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Amount saved toward ${esc(g.name)}" style="width:110px"><button class="sm" data-act="gsave" data-id="${g.id}">Add savings</button></div></div>`}).join("");
-}
-function scoreView(){
-  const rec=S.sales.filter(s=>s.t>=Date.now()-30*864e5);
-  const days=new Set(rec.map(s=>new Date(s.t).toDateString())).size;
-  const lvl=days>=20?"Strong":days>=10?"Steady":days>=3?"Getting started":"Just beginning";
-  return `<p class="soft">A summary of how steadily you record your trading. With your permission, it could one day be shared with a licensed lender. Gritloom does not lend and does not promise any loan.</p>
-  <div class="hero"><div>Last 30 days</div><div class="big">${lvl}</div><p>${days} of 30 days with sales recorded</p></div>
-  <div class="card row"><span>Sales recorded</span><span class="num">${rec.length}</span></div>
-  <div class="card row"><span>Total sales</span><span class="num">${money(sum(rec.map(s=>s.amount)))}</span></div>
-  <div class="card row"><span>Items in your stock records</span><span class="num">${S.items.length}</span></div>
-  <div class="card row"><span>Savings goals</span><span class="num">${S.goals.length}</span></div>`;
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const todayKey=()=>dayKey(Date.now());
+const placeTotal=p=>sum(p.entries.map(e=>e.amount));
+function savedSince(t0){return sum(S.savings.flatMap(p=>p.entries.filter(e=>e.t>=t0).map(e=>e.amount)))}
+const startOfDay=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const startOfMonth=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(1);return d.getTime()};
+function placeForm(p){
+  const k=p?p.id:"new";
+  return `<label for="pk-${k}"${p?"":' style="margin-top:0"'}>Where do you save?</label><select id="pk-${k}">${Object.keys(PLACE).map(x=>`<option value="${x}"${p&&p.kind===x?" selected":""}>${PLACE[x]}</option>`).join("")}</select>
+  <label for="pn-${k}">Name of the group or institution</label><input id="pn-${k}" maxlength="80" value="${p?esc(p.name):""}" placeholder="e.g. Makola market susu, or your bank's name">
+  <label for="pp-${k}">What are you saving for?</label><input id="pp-${k}" maxlength="80" value="${p?esc(p.purpose):""}" placeholder="e.g. School fees, rent, a new freezer">`;
 }
 function vSavings(){
-  return `<h1>Savings</h1><div class="chips">${Object.keys(SV).map(k=>`<button data-act="sv" data-v="${k}" class="${ui.sv===k?"on":""}">${SV[k]}</button>`).join("")}</div>`+(ui.sv==="group"?vGroups():ui.sv==="score"?scoreView()+msgHTML():goalView(ui.sv)+msgHTML());
+  const total=sum(S.savings.map(placeTotal)),tk=todayKey();
+  let h=`<h1>Savings</h1><p class="soft">Record where you save, what it is for, and what you put aside each day. Your money stays with your group, bank or wallet. Gritloom only keeps the record.</p>
+  <div class="hero" style="margin-bottom:12px"><div>Total you have recorded</div><div class="big">${money(total)}</div><p>Today ${money(savedSince(startOfDay()))} · This month ${money(savedSince(startOfMonth()))}</p></div>`;
+  h+=S.savings.map(p=>{
+    const t=placeTotal(p),last=p.entries.length?Math.max(...p.entries.map(e=>e.t)):0;
+    const month=sum(p.entries.filter(e=>e.t>=startOfMonth()).map(e=>e.amount));
+    const recent=p.entries.slice().sort((x,y)=>y.t-x.t).slice(0,ui.allEntries===p.id?200:5);
+    if(ui.editPlace===p.id)return `<div class="card">${placeForm(p)}<div class="row inline"><button class="pri" data-act="saveplace" data-id="${p.id}">Save</button><button data-act="editplace" data-id="">Cancel</button></div>
+      <button class="sm" data-act="rmplace" data-id="${p.id}" style="margin-top:10px">${ui.rmPlace===p.id?"Tap again to remove it and its "+p.entries.length+" records":"Remove this savings place"}</button></div>`;
+    return `<div class="card"><div class="row"><strong>${esc(p.name)}</strong><span class="num">${money(t)}</span></div>
+    <div class="row soft"><span>${PLACE[p.kind]}${p.purpose?" · For "+esc(p.purpose):""}</span><button class="sm" data-act="editplace" data-id="${p.id}">Edit</button></div>
+    <p class="soft" style="margin:4px 0 8px">This month ${money(month)}${last?" · Last saved "+esc(new Date(last).toLocaleDateString()):""}</p>
+    <div class="row inline" style="justify-content:flex-start;flex-wrap:wrap"><input id="sa-${p.id}" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="GHS" aria-label="Amount saved with ${esc(p.name)}" style="width:88px">
+    <input id="sd-${p.id}" type="date" value="${tk}" max="${tk}" aria-label="Date saved" style="width:138px"><button class="sm" data-act="addsave" data-id="${p.id}">Record</button></div>
+    ${recent.length?`<div style="margin-top:8px">${recent.map(e=>`<div class="row soft" style="padding:4px 0"><span>${esc(new Date(e.t).toLocaleDateString())}${e.note?" · "+esc(e.note):""}</span><span><span class="num">${money(e.amount)}</span> <button class="sm" data-act="rmsave" data-id="${p.id}" data-v="${e.id}" aria-label="Remove this entry">${ui.rmSave===e.id?"Tap again":"×"}</button></span></div>`).join("")}</div>`:""}
+    ${ui.msgAt===p.id?msgHTML():""}${p.entries.length>5?`<button class="sm" data-act="allentries" data-id="${ui.allEntries===p.id?"":p.id}">${ui.allEntries===p.id?"Show fewer":"Show all "+p.entries.length}</button>`:""}</div>`;
+  }).join("");
+  h+=`<div class="card"><h2 style="margin-bottom:6px">${S.savings.length?"Add another savings place":"Add where you save"}</h2>${placeForm(null)}<button class="pri" data-act="addplace">Add</button></div>`;
+  return h+(ui.msgAt?"":msgHTML());
 }
 /* ---- PIN lock (simple lock: hides the app, records themselves are not encrypted) ----
    Stored under its own key, never in backups. Only salted PBKDF2 hashes of the PIN and recovery code are kept. */
@@ -516,6 +525,9 @@ document.addEventListener("click",e=>{
   if(["pinform","pincancel","recdone","locknow","pinset","pinchange","pinoff"].includes(a)){pinCardAction(a,b.dataset.v);return}
   if(a!=="clear")ui.clear=false;
   if(a!=="rmitem")ui.rmItem=null;
+  if(a!=="rmsave")ui.rmSave=null;
+  ui.msgAt=(a==="addsave"||a==="rmsave")?id:null;
+  if(a!=="rmplace")ui.rmPlace=null;
   if(a==="method"){ui.method=b.dataset.v;const k=v("item"),q=v("qty"),m=v("amt");render();$("item").value=k;$("qty").value=q;$("amt").value=m;return}
   if(a==="quick"){$("item").value=id;$("qty").value=1;fillAmt();return}
   if(a==="mode"){S.mode=b.dataset.v;save();render();return}
@@ -540,24 +552,26 @@ document.addEventListener("click",e=>{
   if(a==="saveitem"){const it=S.items.find(i=>i.id===id),n=v("en-"+id).slice(0,120),p=parseFloat(v("ep-"+id)),q=parseInt(v("eq-"+id));
     if(!it)return;if(!n||!(p>=0)||!(q>=0))say("Enter a name, a price and how many you have.",1);else{it.name=n;it.price=p;it.qty=q;ui.editItem=null;say(`${n} saved.`)}}
   if(a==="rmitem"){if(ui.rmItem===id){const it=S.items.find(i=>i.id===id);S.items=S.items.filter(i=>i.id!==id);ui.editItem=null;ui.rmItem=null;if(it)say(`${it.name} removed.`)}else ui.rmItem=id}
-  if(a==="addgrp"){const n=v("gn");if(!n)say("Enter a group name.",1);else{const g={id:uid(),name:n,contribs:[]};S.groups.push(g);ui.group=g.id;say("")}}
-  if(a==="grp"){ui.group=id;say("")}
-  if(a==="contrib"){
-    const g=S.groups.find(x=>x.id===ui.group),m=v("m"),amt=parseFloat(v("a"));
-    if(!m||!(amt>0))say("Enter the member’s name and an amount.",1);
-    else{g.contribs.push({id:uid(),t:Date.now(),member:m,amount:amt});say(`Added ${money(amt)} for ${m}.`)}
-  }
-  if(a==="undocontrib"){const g=S.groups.find(x=>x.id===ui.group);if(g)g.contribs.pop()}
-  if(a==="sv"){ui.sv=b.dataset.v;say("")}
-  if(a==="addgoal"){const n=v("gname"),t=parseFloat(v("gt"));if(!n||!(t>0))say("Enter a goal name and a target amount.",1);else{S.goals.push({id:uid(),type:ui.sv,name:n,target:t,saves:[]});say("Goal created.")}}
-  if(a==="gsave"){const g=S.goals.find(x=>x.id===id),m=parseFloat(v("gs-"+id));if(g&&m>0){g.saves.push({t:Date.now(),amount:m});say("")}}
-  if(a==="rmgoal")S.goals=S.goals.filter(x=>x.id!==id);
+  if(a==="addplace"||a==="saveplace"){const k=a==="addplace"?"new":id,kind=v("pk-"+k),n=v("pn-"+k).slice(0,80),pu=v("pp-"+k).slice(0,80);
+    if(!n)say("Enter the name of your group, bank or wallet.",1);
+    else if(a==="addplace"){S.savings.push({id:uid(),kind:Object.keys(PLACE).includes(kind)?kind:"other",name:n,purpose:pu,entries:[]});say(`${n} added. Record what you save below it.`)}
+    else{const p=S.savings.find(x=>x.id===id);if(p){p.kind=Object.keys(PLACE).includes(kind)?kind:"other";p.name=n;p.purpose=pu;ui.editPlace=null;ui.rmPlace=null;say("Saved.")}}}
+  if(a==="editplace"){ui.editPlace=id||null;ui.rmPlace=null;say("")}
+  if(a==="rmplace"){if(ui.rmPlace===id){const p=S.savings.find(x=>x.id===id);S.savings=S.savings.filter(x=>x.id!==id);ui.editPlace=null;ui.rmPlace=null;if(p)say(`${p.name} removed.`)}else ui.rmPlace=id}
+  if(a==="addsave"){const p=S.savings.find(x=>x.id===id),m=parseFloat(v("sa-"+id)),dv=v("sd-"+id);
+    const dt=/^\d{4}-\d{2}-\d{2}$/.test(dv)?new Date(dv+"T12:00:00"):new Date();
+    if(!p)return;
+    if(!(m>0))say("Enter the amount you saved.",1);
+    else if(isNaN(dt)||dt.getTime()>Date.now()+864e5)say("Choose today or an earlier date.",1);
+    else{const t=dayKey(dt)===todayKey()?Date.now():dt.getTime();p.entries.push({id:uid(),t,amount:Math.round(m*100)/100,note:""});say(`${money(m)} recorded for ${p.name}.`)}}
+  if(a==="rmsave"){const p=S.savings.find(x=>x.id===id),eid=b.dataset.v;if(p){if(ui.rmSave===eid){p.entries=p.entries.filter(e=>e.id!==eid);ui.rmSave=null;say("Entry removed.")}else ui.rmSave=eid}}
+  if(a==="allentries"){ui.allEntries=id||null}
   if(a==="adddebt"){const n=v("on"),amt=parseFloat(v("oa"));if(!n||!(amt>0))say("Enter the customer’s name and the amount owed.",1);else{S.debts.push({id:uid(),t:Date.now(),customer:n,phone:v("op"),amount:amt,paid:0});say(`${n} added.`)}}
   if(a==="paydebt"){const d=S.debts.find(x=>x.id===id),m=parseFloat(v("pd-"+id));
     if(!d||!(m>0))say("Enter the amount the customer paid.",1);
     else{const amt=Math.min(owed(d),m);d.payments=d.payments||[];d.payments.push({t:Date.now(),amount:amt,method:b.dataset.v==="momo"?"momo":"cash"});d.paid+=amt;
       say(`Recorded ${money(amt)} from ${d.customer}`+(m>amt?` (they only owed ${money(amt)})`:"")+(owed(d)<=0.004?". Paid in full.":"."))}}
-  if(a==="clear"){if(ui.clear){S={items:[],sales:[],groups:[],goals:[],debts:[],mode:"retail"};ui={method:"cash",group:null,msg:"",err:false,clear:false,sv:"emergency",pending:null,install:ui.install,find:"",editName:false,editTarget:false,sellItem:null}}else ui.clear=true}
+  if(a==="clear"){if(ui.clear){S={items:[],sales:[],savings:[],debts:[],mode:"retail"};ui={method:"cash",msg:"",err:false,clear:false,pending:null,install:ui.install,find:"",editName:false,editTarget:false,sellItem:null}}else ui.clear=true}
   if(a==="editname"){ui.editName=true;render();$("nm").focus();return}
   if(a==="savename"){S.name=v("nm").slice(0,40);ui.editName=false}
   if(a==="edittarget"){ui.editTarget=!ui.editTarget;render();if(ui.editTarget)$("tg").focus();return}
