@@ -115,24 +115,18 @@ nav a:hover{background:var(--muted);color:var(--ink)}
 nav a[aria-current="page"]{background:var(--tint)}
 nav a[aria-current="page"]::before{display:none}
 }
-/* phone and tablet: floating pill bar with Sell as the raised centre button */
+/* phone and tablet: floating pill bar */
 @media (max-width:899px){
 main{padding-bottom:130px}
 nav{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:999px;padding:8px 10px;box-shadow:0 12px 32px rgba(25,54,43,.16),0 2px 6px rgba(25,54,43,.06)}
-nav div{max-width:460px;grid-template-columns:1fr 1fr 1.45fr 1fr 1fr;align-items:center;gap:0}
+nav div{max-width:460px;grid-template-columns:repeat(5,1fr);align-items:center;gap:0}
 nav a{padding:6px 0 4px;font-size:11.5px;font-weight:500;gap:4px}
 nav a .lbl{white-space:nowrap}
-@media (max-width:360px){nav{left:10px;right:10px;padding:7px 6px}nav a{font-size:10.5px}nav a .ic{width:23px;height:23px}nav a.mid{height:50px;margin:0 4px}}
+@media (max-width:360px){nav{left:10px;right:10px;padding:7px 6px}nav a{font-size:10.5px}nav a .ic{width:23px;height:23px}}
 nav a .ic{width:25px;height:25px;stroke-width:1.8}
 nav a[aria-current="page"]{color:var(--ink);font-weight:700}
 nav a[aria-current="page"] .ic{stroke-width:2.2}
 nav a[aria-current="page"]::before{display:none}
-nav a.mid{height:54px;margin:0 6px;padding:0;justify-content:center;border-radius:999px;background:linear-gradient(180deg,#F2C75A,#E8B339);color:#19362B;
-  box-shadow:0 10px 24px rgba(232,179,57,.55),0 0 0 1px rgba(255,255,255,.35) inset,0 2px 0 rgba(255,255,255,.45) inset}
-nav a.mid .ic{width:26px;height:26px;stroke-width:2.2;fill:none}
-nav a.mid .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-nav a.mid[aria-current="page"]{box-shadow:0 10px 28px rgba(232,179,57,.7),0 0 0 3px var(--card),0 0 0 5px rgba(232,179,57,.55)}
-nav a.mid:active{transform:scale(.96)}
 }
 @media (min-width:900px){
 nav a[data-v=today]{order:0}nav a[data-v=sell]{order:1}nav a[data-v=owes]{order:2}nav a[data-v=stock]{order:3}nav a[data-v=savings]{order:4}
@@ -528,10 +522,8 @@ function render(){
   if(locked){$("lock").hidden=false;$("lock").innerHTML=vLock();$("app").innerHTML="";$("app").hidden=true;nav.hidden=true;return}
   $("lock").hidden=true;$("lock").innerHTML="";$("app").hidden=false;nav.hidden=false;
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="today";
-  // Phone bar puts Sell in the middle as the main action; the computer sidebar keeps the usual order (CSS "order").
-  $("tabs").innerHTML=["today","owes","sell","stock","savings"].map(x=>x==="sell"
-    ?`<a href="#sell" class="mid" data-v="sell" aria-label="Sell"${x===v?' aria-current="page"':""}>${ic(x)}<span class="lbl">${LABEL[x]}</span></a>`
-    :`<a href="#${x}" data-v="${x}"${x===v?' aria-current="page"':""}>${ic(x)}<span class="lbl">${LABEL[x]}</span></a>`).join("");
+  // Phone bar puts Sell in the middle; the computer sidebar keeps the usual order (CSS "order").
+  $("tabs").innerHTML=["today","owes","sell","stock","savings"].map(x=>`<a href="#${x}" data-v="${x}"${x===v?' aria-current="page"':""}>${ic(x)}<span class="lbl">${LABEL[x]}</span></a>`).join("");
   $("app").innerHTML=(["sell","stock"].includes(v)?modeBar():"")+({today:vToday,sell:vSell,owes:vOwes,stock:vStock,savings:vSavings})[v]();
   if(v==="sell"){if(ui.sellItem&&S.items.some(i=>i.id===ui.sellItem))$("item").value=ui.sellItem;ui.sellItem=null;fillAmt()}
 }
